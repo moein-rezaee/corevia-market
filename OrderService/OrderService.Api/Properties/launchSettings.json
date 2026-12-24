@@ -8,7 +8,7 @@
 			"environmentVariables": {
 				"ASPNETCORE_ENVIRONMENT": "Development",
 				"SERVICE_PROVIDER": "SepidarDB",
-				"IDENTITY_BASE_URL": "http://87.107.8.155:5270",
+				"IDENTITY_BASE_URL": "http://198.51.100.155:5270",
 				"SERVICE_AUTH_CLIENT_ID": "order-service",
 				"SERVICE_AUTH_CLIENT_SECRET": "ord-s3cr3t-k3y-f0r-m2m-auth-2024",
 				"CUSTOMER_BASE_URL": "http://localhost:5265",
@@ -27,7 +27,7 @@
 			"environmentVariables": {
 				"ASPNETCORE_ENVIRONMENT": "Development",
 				"SEPIDAR_PROVIDER": "DB",
-				"IDENTITY_BASE_URL": "http://87.107.8.155:5270",
+				"IDENTITY_BASE_URL": "http://198.51.100.155:5270",
 				"SERVICE_AUTH_CLIENT_ID": "order-service",
 				"SERVICE_AUTH_CLIENT_SECRET": "ord-s3cr3t-k3y-f0r-m2m-auth-2024",
 				"CUSTOMER_BASE_URL": "http://localhost:5265",

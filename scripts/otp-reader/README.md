@@ -36,14 +36,14 @@ chmod +x read.sh
 ./read.sh 09123456789 --quiet
 
 # Custom server
-./read.sh 09123456789 -s 192.168.1.100
+./read.sh 09123456789 -s 192.0.2.100
 ```
 
 ## Options
 
 | Option | Description | Default |
 |--------|-------------|---------|
-| `-s, --server` | Server address | `87.107.8.155` |
+| `-s, --server` | Server address | `198.51.100.155` |
 | `-u, --ssh-user` | SSH username | `leader` |
 | `-i, --identity-file` | SSH private key path | `~/.ssh/ar-online-shop-privatekey.pem` |
 | `-w, --ssh-password` | SSH password | `OTP_READER_SSH_PASSWORD` / `SSH_PASSWORD` env |
@@ -134,7 +134,7 @@ This document covers operational usage, maintenance expectations, and integratio
 ## Change Log
 - 2026-04-29: Switched the default SSH user to `leader` and added password-based SSH fallback via `OTP_READER_SSH_PASSWORD` / `SSH_PASSWORD`.
 - 2026-04-29: Added SSH identity-file support with default project key path `~/.ssh/ar-online-shop-privatekey.pem`.
-- 2026-04-29: Updated the default runtime server to `87.107.8.155` so OTP reads target the live host.
+- 2026-04-29: Updated the default runtime server to `198.51.100.155` so OTP reads target the live host.
 - 2026-02-17: Standard sections normalized by documentation governance automation.
 
 ## Ownership

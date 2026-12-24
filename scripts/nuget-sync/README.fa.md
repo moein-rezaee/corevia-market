@@ -84,7 +84,7 @@ chmod +x nuget-sync.sh
 
 ```bash
 ./nuget-sync.sh \
-  --nexus-url http://nexus.getcorevia.ir:8081 \
+  --nexus-url http://nexus.example.invalid:8081 \
   --hosted-repo nuget-hosted \
   --proxy-repo nuget.org-proxy \
   --group-repo nuget-group \

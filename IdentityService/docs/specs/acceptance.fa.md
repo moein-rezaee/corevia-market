@@ -8,7 +8,7 @@
 
 ## نگاشت به استاندارد MCP Corevia
 
-Baseline قابل استفاده مجدد پذیرش MCP در [سناریوهای A01 تا A16 استاندارد MCP Corevia](https://gitlab.getcorevia.ir/corevia/standards/-/blob/main/docs/specs/mcp/acceptance.fa.md) تعریف شده است. این فایل فقط سناریوهای اجرایی اختصاصی Identity را نگه می‌دارد و آن‌ها را به Baseline عمومی map می‌کند؛ نباید Requirementهای منفی عمومی را ضعیف یا جایگزین کند. Profile ماشین‌خوان در [`.corevia/mcp/identity-service.yaml`](../../../.corevia/mcp/identity-service.yaml) و اعتبارسنجی آن در [Values قرارداد MCP Identity](../../../.corevia/operations/identity-service-mcp-contract.values.yaml) است.
+Baseline قابل استفاده مجدد پذیرش MCP در [سناریوهای A01 تا A16 استاندارد MCP Corevia](https://gitlab.example.invalid/corevia/standards/-/blob/main/docs/specs/mcp/acceptance.fa.md) تعریف شده است. این فایل فقط سناریوهای اجرایی اختصاصی Identity را نگه می‌دارد و آن‌ها را به Baseline عمومی map می‌کند؛ نباید Requirementهای منفی عمومی را ضعیف یا جایگزین کند. Profile ماشین‌خوان در [`.corevia/mcp/identity-service.yaml`](../../../.corevia/mcp/identity-service.yaml) و اعتبارسنجی آن در [Values قرارداد MCP Identity](../../../.corevia/operations/identity-service-mcp-contract.values.yaml) است.
 
 ## سناریو ۰: طول عمر نشست مشتری
 - با فرض اینکه مشتری ورود OTP را کامل کرده است

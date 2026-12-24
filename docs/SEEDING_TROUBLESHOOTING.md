@@ -57,7 +57,7 @@ Error initializing identity database
 
 ```bash
 curl -X POST "http://localhost:5270/token" \
-  -d "grant_type=client_credentials&client_id=woocommerce-service&client_secret=woo-s3cr3t-k3y-f0r-m2m-auth-2024"
+  -d "grant_type=client_credentials&client_id=woocommerce-service&client_secret=${M2M_CLIENT_SECRET}"
 ```
 
 

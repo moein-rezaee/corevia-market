@@ -25,8 +25,8 @@ fi
 
 SCRIPT_NAME="$(basename "$0")"
 
-NEXUS_BASE_URL="${NEXUS_BASE_URL:-http://nexus.getcorevia.ir:8081}"
-NEXUS_REGISTRY_URL="${NEXUS_REGISTRY_URL:-http://nexus.getcorevia.ir:8083}"
+NEXUS_BASE_URL="${NEXUS_BASE_URL:-http://nexus.example.invalid:8081}"
+NEXUS_REGISTRY_URL="${NEXUS_REGISTRY_URL:-http://nexus.example.invalid:8083}"
 NEXUS_REPOSITORY="${NEXUS_REPOSITORY:-docker-hosted}"
 KEEP_COUNT="${KEEP_COUNT:-2}"
 INTERNAL_IMAGES_DEFAULT="identity-service,otp-service,notification-service,customer-service,catalog-service,basket-service,order-service,invoice-service,payment-service,gateway,sepidar-gateway"

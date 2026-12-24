@@ -39,7 +39,7 @@
 
 ## Profile استاندارد MCP در Corevia
 
-معماری عمومی MCP، امنیت، ToolSpec، Transport، Migration، Compatibility، Rollback و Acceptance از [استاندارد ایجاد و مهاجرت سورس MCP در Corevia](https://gitlab.getcorevia.ir/corevia/standards/-/blob/main/docs/specs/mcp/README.fa.md) و [قراردادهای الزامی MCP](https://gitlab.getcorevia.ir/corevia/standards/-/blob/main/docs/specs/mcp/contracts.fa.md) به ارث می‌رسند. Profile ماشین‌خوان Identity در [`.corevia/mcp/identity-service.yaml`](../../../.corevia/mcp/identity-service.yaml) است.
+معماری عمومی MCP، امنیت، ToolSpec، Transport، Migration، Compatibility، Rollback و Acceptance از [استاندارد ایجاد و مهاجرت سورس MCP در Corevia](https://gitlab.example.invalid/corevia/standards/-/blob/main/docs/specs/mcp/README.fa.md) و [قراردادهای الزامی MCP](https://gitlab.example.invalid/corevia/standards/-/blob/main/docs/specs/mcp/contracts.fa.md) به ارث می‌رسند. Profile ماشین‌خوان Identity در [`.corevia/mcp/identity-service.yaml`](../../../.corevia/mcp/identity-service.yaml) است.
 
 Profile اختصاصی Identity:
 

@@ -2,14 +2,14 @@
 
 # BasketService 1.0.11 Deployment Report
 
-> Historical deployment record (2025-12-18). The registry commands below are retained as evidence and must not be rerun; the active canonical registry is `nexus.getcorevia.ir:8083`.
+> Historical deployment record (2025-12-18). The registry commands below are retained as evidence and must not be rerun; the active canonical registry is `nexus.example.invalid:8083`.
 
 ## 📦 Deployment Summary
 
 **Date:** 2025-12-18  
 **Version:** 1.0.9 → 1.0.11  
 **Service:** BasketService  
-**Server:** 87.107.8.155  
+**Server:** `198.51.100.155`
 **Status:** ✅ Successfully Deployed
 
 ---
@@ -126,7 +126,7 @@ git push origin feature/basket
 
 ```bash
 docker build -f BasketService/BasketService.Api/Dockerfile \
-  -t 87.107.8.155:8082/basket-service:1.0.11 .
+  -t 198.51.100.155:8082/basket-service:1.0.11 .
 ```
 
 ✅ Build completed in 62.7s
@@ -134,7 +134,7 @@ docker build -f BasketService/BasketService.Api/Dockerfile \
 ### 4. Docker Push
 
 ```bash
-docker push 87.107.8.155:8082/basket-service:1.0.11
+docker push 198.51.100.155:8082/basket-service:1.0.11
 ```
 
 ✅ Image pushed to registry
@@ -154,7 +154,7 @@ docker run -d \
   -e Jwt__Audience="IdentityClients" \
   -e ASPNETCORE_ENVIRONMENT="Production" \
   -e BASKET_APP_VERSION="1.0.11" \
-  87.107.8.155:8082/basket-service:1.0.11
+  198.51.100.155:8082/basket-service:1.0.11
 ```
 
 ✅ Container deployed and running
@@ -307,7 +307,7 @@ Reason: Backend now accepts integer enum (1=Online, 2=PayInStore)
 2. **Monitor production logs**
 
    ```bash
-   ssh ubuntu@87.107.8.155 "docker logs -f basket-service"
+   ssh ubuntu@198.51.100.155 "docker logs -f basket-service"
    ```
 
 3. **Verify through Gateway**

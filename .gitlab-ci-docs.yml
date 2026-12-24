@@ -1,7 +1,7 @@
 validate:change-policy:
   stage: validate
   image:
-    name: nexus.getcorevia.ir:8083/alpine:ssh
+    name: nexus.example.invalid:8083/alpine:ssh
     entrypoint: [""]
   script:
     - |
@@ -20,7 +20,7 @@ validate:change-policy:
 validate:docs-audit:
   stage: validate
   image:
-    name: nexus.getcorevia.ir:8083/alpine:ssh
+    name: nexus.example.invalid:8083/alpine:ssh
     entrypoint: [""]
   script:
     - |
@@ -40,7 +40,7 @@ validate:docs-audit:
 validate:runtime-providers:
   stage: validate
   image:
-    name: nexus.getcorevia.ir:8083/alpine:ssh
+    name: nexus.example.invalid:8083/alpine:ssh
     entrypoint: [""]
   script:
     - |
@@ -60,7 +60,7 @@ validate:runtime-providers:
 merge-check:pre-merge-validation:
   stage: merge-check
   image:
-    name: nexus.getcorevia.ir:8083/alpine:ssh
+    name: nexus.example.invalid:8083/alpine:ssh
     entrypoint: [""]
   script:
     - echo "Pre-merge documentation and spec checks passed."
@@ -73,7 +73,7 @@ merge-check:pre-merge-validation:
 validate:nikplus-sep-probe:
   stage: validate
   image:
-    name: nexus.getcorevia.ir:8083/dotnet/sdk:9.0
+    name: nexus.example.invalid:8083/dotnet/sdk:9.0
     entrypoint: [""]
   script:
     - mkdir -p .ci/empty-nuget-source .ci/nikplus-sep-probe/publish
@@ -102,11 +102,11 @@ validate:nikplus-sep-probe:
 inspect:nikplus-payment-sep:
   stage: deploy
   image:
-    name: nexus.getcorevia.ir:8083/alpine:ssh
+    name: nexus.example.invalid:8083/alpine:ssh
     entrypoint: [""]
   timeout: 5m
   variables:
-    DEPLOY_SERVER: "100.79.131.7"
+    DEPLOY_SERVER: "192.0.2.7"
     DEPLOY_SSH_USER: "leader"
   before_script:
     - eval $(ssh-agent -s)

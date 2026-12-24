@@ -139,12 +139,12 @@ curl -X POST http://localhost:5270/api/Identity/Verify \
 
 # 2. Add Product
 curl -X POST http://localhost:5269/api/Me/Basket/Items \
-  -H "Authorization: Bearer {token}" \
+  -H "Authorization: Bearer <REDACTED_TOKEN>}" \
   -d '{"itemId": "product-1", "quantity": 1}'
 
 # 3. Checkout
 curl -X POST http://localhost:5269/api/Me/Basket/Checkout \
-  -H "Authorization: Bearer {token}" \
+  -H "Authorization: Bearer <REDACTED_TOKEN>}" \
   -d '{
     "addressId": "addr-1",
     "deliveryMethodId": "0",
@@ -154,7 +154,7 @@ curl -X POST http://localhost:5269/api/Me/Basket/Checkout \
 
 # 4. Simulate Sep Callback
 curl -X POST http://localhost:5273/api/Payment/Callback/Sep \
-  -d "RefNum=123456&State=OK&ResCode=0"
+  -d "RefNum=${TEST_REFNUM}&State=OK&ResCode=0"
 
 # 5. Verify in Frontend
 curl -X POST http://localhost:3000/api/payment/verify \

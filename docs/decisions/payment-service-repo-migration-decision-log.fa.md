@@ -42,7 +42,7 @@ Status: Accepted
 
 تصمیم:
 - سناریوی نیاز فعلی، حالت دوم است. پیاده‌سازی `returnUrl` صراحتاً خارج از دامنهٔ این رودمپ است (رجوع به Out of Scope رودمپ).
-- evidence: گفتگوی طراحی رودمپ؛ [payment-service-irantarakonesh-business-spec.fa.md](https://gitlab.getcorevia.ir/corevia/payment/-/blob/develop/docs/specs/payment-service-irantarakonesh-business-spec.fa.md) (بخش Out of Scope و BR-03)؛ [payment-service-irantarakonesh-integration.fa.md](https://gitlab.getcorevia.ir/corevia/payment/-/blob/develop/docs/specs/payment-service-irantarakonesh-integration.fa.md)
+- evidence: گفتگوی طراحی رودمپ؛ [payment-service-irantarakonesh-business-spec.fa.md](https://gitlab.example.invalid/corevia/payment/-/blob/develop/docs/specs/payment-service-irantarakonesh-business-spec.fa.md) (بخش Out of Scope و BR-03)؛ [payment-service-irantarakonesh-integration.fa.md](https://gitlab.example.invalid/corevia/payment/-/blob/develop/docs/specs/payment-service-irantarakonesh-integration.fa.md)
 
 ### DEC-003 - عدم نیاز به Identity Server برای اندپوینت Callback
 Status: Accepted
@@ -59,11 +59,11 @@ Status: Accepted
 Status: Accepted
 
 گزینه‌ها:
-- `payment.getcorevia.ir/IranTarakonesh/Callback` (ساب‌دامین مستقل)
-- `getcorevia.ir/Payment/IranTarakonesh/Callback` (path روی دامنهٔ روت)
+- `payment.example.invalid/IranTarakonesh/Callback` (ساب‌دامین مستقل)
+- `example.invalid/Payment/IranTarakonesh/Callback` (path روی دامنهٔ روت)
 
 تصمیم:
-- `payment.getcorevia.ir/IranTarakonesh/Callback` انتخاب شد؛ چون با کانونشن ساب‌دامین‌محور موجود (مثل `proxmox.getcorevia.ir`) هم‌خط است، یک Router/Cert مستقل توی Traefik می‌گیرد و با روت داخلی موجود `Callback/{Provider}` در `PaymentController` هم‌راستاست.
+- `payment.example.invalid/IranTarakonesh/Callback` انتخاب شد؛ چون با کانونشن ساب‌دامین‌محور موجود (مثل `proxmox.example.invalid`) هم‌خط است، یک Router/Cert مستقل توی Traefik می‌گیرد و با روت داخلی موجود `Callback/{Provider}` در `PaymentController` هم‌راستاست.
 - evidence: گفتگوی طراحی رودمپ.
 
 ### DEC-005 - مسیر شبکه‌ای Callback فقط از سرور ۱۵۷
@@ -107,24 +107,24 @@ Status: Superseded by DEC-013
   - `IRANTARAKONESH_ACCESS_KEY_REPORT` (Access-Key سرویس گزارش‌گیری تراکنش‌ها — طبق قرارداد فنی، مستقل از AccessKey بالا)
   - `IRANTARAKONESH_MERCHANT_CODE`
   - `IRANTARAKONESH_CALLBACK_SHARED_SECRET` (شناسهٔ مشترکی که ما به IranTarakonesh می‌دهیم تا Callback ورودی را با آن احراز هویت کند)
-  - `IRANTARAKONESH_BASE_URL` (پیش‌فرض عملیاتی: `https://apigateway.irantarakonesh.ir`)
-  - `IRANTARAKONESH_TEST_URL` (پیش‌فرض تست: `https://test.irantarakonesh.ir`)
+  - `IRANTARAKONESH_BASE_URL` (پیش‌فرض عملیاتی: `https://apigateway.example.invalid`)
+  - `IRANTARAKONESH_TEST_URL` (پیش‌فرض تست: `https://test.example.invalid`)
 - این کلیدها فقط از Vault/env بارگذاری می‌شوند؛ هیچ مقداری در appsettings، Consul (که برای config غیرحساس است، نه secret) یا کد کامیت‌شده قرار نمی‌گیرد — دقیقاً هم‌قانون با `SEP_TERMINAL_ID`/`SEP_CALLBACK_URL` موجود.
-- evidence: `PaymentService/README.fa.md` (بلوک env متغیرهای Sep)، `PaymentService/docs/RUNTIME_MIGRATION_CHECKLIST.md`، `market/CustomerService/docs/specs/contracts.fa.md` (بخش Naming Contract که همین قاعدهٔ `{customer}/{project}/{environment}/{service}` را برای سرویس دیگر تأیید می‌کند)، [payment-service-irantarakonesh-integration.fa.md](https://gitlab.getcorevia.ir/corevia/payment/-/blob/develop/docs/specs/payment-service-irantarakonesh-integration.fa.md) (بخش Auth Model Summary).
+- evidence: `PaymentService/README.fa.md` (بلوک env متغیرهای Sep)، `PaymentService/docs/RUNTIME_MIGRATION_CHECKLIST.md`، `market/CustomerService/docs/specs/contracts.fa.md` (بخش Naming Contract که همین قاعدهٔ `{customer}/{project}/{environment}/{service}` را برای سرویس دیگر تأیید می‌کند)، [payment-service-irantarakonesh-integration.fa.md](https://gitlab.example.invalid/corevia/payment/-/blob/develop/docs/specs/payment-service-irantarakonesh-integration.fa.md) (بخش Auth Model Summary).
 
 ### DEC-009 - سازگاری دامنهٔ عمومی Callback با الگوی موجود
 Status: Accepted (1405/06/24، تایید صریح کاربر)
 
 یافتهٔ اولیه (طبق DEC-014 دیگر موضوعیت ندارد):
-- در DEC-004، دامنهٔ `payment.getcorevia.ir/IranTarakonesh/Callback` انتخاب شد.
+- در DEC-004، دامنهٔ `payment.example.invalid/IranTarakonesh/Callback` انتخاب شد.
 - سرویس Sep موجود از دامنهٔ خودِ مشتری استفاده می‌کند (`SEP_CALLBACK_URL=https://nikplusco.com/v1/api/Payment/Callback/Sep`)، که این سوال را مطرح کرد که آیا IranTarakonesh هم باید همین الگو را دنبال کند.
 - **این مقایسه دیگر معتبر نیست**: طبق DEC-014، `corevia-payment` سرویس نیک‌پلاس نیست و هیچ دلیلی ندارد زیر `nikplusco.com` باشد. تنها گزینهٔ واقعی، دامنهٔ خودِ Corevia است.
 
 تصمیم:
-- دامنهٔ عمومی Callback: `payment.getcorevia.ir`.
-- اندپوینت کامل: `https://payment.getcorevia.ir/v1/api/Payment/Callback/IranTarakonesh` (شکل مسیر مطابق اندپوینت موجود Sep، یعنی `v1/api/Payment/Callback/{Provider}`، نه ترتیب اولیهٔ DEC-004 یعنی `/IranTarakonesh/Callback`).
-- مسیر روتینگ: DNS عمومی (`payment.getcorevia.ir` → `87.107.8.157`، رکورد A روی ArvanCloud) → همان Traefik HTTPS ingress کانونیک روی `vpn-01` (طبق `vpn-traefik-ingress-migration-roadmap.md` از قبل تنها ingress عمومی فعال و Completed) → `corevia-payment` روی سرور ۱۵۵ (`87.107.8.155:5283`)، با `path_prefix: /v1/api/Payment/Callback/IranTarakonesh` محدود شده تا فقط همین یک اندپوینت از طریق این route عمومی در دسترس باشد، نه کل API.
-- این دقیقاً همان معماری‌ای است که برای `vault.getcorevia.ir`/`consul.getcorevia.ir` از قبل استفاده می‌شود (DNS عمومی → Traefik روی vpn-01 → یک backend روی سرور ۱۵۵)؛ بازاستفاده شده، نه از نو طراحی شده.
+- دامنهٔ عمومی Callback: `payment.example.invalid`.
+- اندپوینت کامل: `https://payment.example.invalid/v1/api/Payment/Callback/IranTarakonesh` (شکل مسیر مطابق اندپوینت موجود Sep، یعنی `v1/api/Payment/Callback/{Provider}`، نه ترتیب اولیهٔ DEC-004 یعنی `/IranTarakonesh/Callback`).
+- مسیر روتینگ: DNS عمومی (`payment.example.invalid` → `198.51.100.157`، رکورد A روی ArvanCloud) → همان Traefik HTTPS ingress کانونیک روی `vpn-01` (طبق `vpn-traefik-ingress-migration-roadmap.md` از قبل تنها ingress عمومی فعال و Completed) → `corevia-payment` روی سرور ۱۵۵ (`198.51.100.155:5283`)، با `path_prefix: /v1/api/Payment/Callback/IranTarakonesh` محدود شده تا فقط همین یک اندپوینت از طریق این route عمومی در دسترس باشد، نه کل API.
+- این دقیقاً همان معماری‌ای است که برای `vault.example.invalid`/`consul.example.invalid` از قبل استفاده می‌شود (DNS عمومی → Traefik روی vpn-01 → یک backend روی سرور ۱۵۵)؛ بازاستفاده شده، نه از نو طراحی شده.
 - این تصمیم باید **قبل از اجرای فاز ۶** به `Accepted` تغییر کند؛ فاز ۶ نباید بدون بستن این DEC شروع شود.
 
 ### DEC-010 - استراتژی Rollback فاز ۶ و فاز ۸
@@ -141,7 +141,7 @@ Status: Accepted
 یافته: سرور ۱۵۵ همان `srv-nikplus-155` است — سرور اپلیکیشن production نیک‌پلاس که همهٔ سرویس‌های `market` (از جمله `PaymentService` فعلی) رویش deploy می‌شوند (طبق `bridge/values/vpn/vpn-01-srv-nikplus-155-*.yaml` و job واقعی `deploy:payment-service` در `market/.gitlab-ci.yml`). این سرور **کاملاً متفاوت** از سرور ۱۵۷ است (که فقط مسیر شبکهٔ Callback IranTarakonesh از طریق Traefik/vpn-01 را حل می‌کند — رجوع به جدول Server Reference در رودمپ).
 
 یافتهٔ فنی دقیق از `PaymentService/docker-compose.yml` و job `deploy:payment-service`:
-- ایمیج فعلی: `nexus.getcorevia.ir:8083/payment-service:$PAYMENT_APP_VERSION`
+- ایمیج فعلی: `nexus.example.invalid:8083/payment-service:$PAYMENT_APP_VERSION`
 - نام کانتینر فعلی: `payment-service`
 - پورت هاست فعلی: `5273:5273`
 - مسیر deploy روی سرور ۱۵۵: `~/workspace/services/prod/payment-service/`
@@ -150,7 +150,7 @@ Status: Accepted
 تصمیم:
 - `corevia-payment` روی همان سرور ۱۵۵ (کنار سرویس‌های دیگر مارکت) deploy می‌شود، نه سرور جدا.
 - namespace کاملاً مجزا برای جلوگیری از تداخل با نسخهٔ موجود:
-  - نام ایمیج: `corevia-payment` (نه `payment-service`) — یعنی `nexus.getcorevia.ir:8083/corevia-payment:$VERSION`.
+  - نام ایمیج: `corevia-payment` (نه `payment-service`) — یعنی `nexus.example.invalid:8083/corevia-payment:$VERSION`.
   - نام کانتینر: `corevia-payment` (نه `payment-service`).
   - مسیر deploy روی سرور ۱۵۵: `~/workspace/services/prod/corevia-payment/` (پوشهٔ مجزا از `.../payment-service/` موجود).
   - در طول دورهٔ همزیستی (قبل از فاز ۸)، پورت هاست باید متفاوت از `5273` باشد (مثلاً یک پورت موقت تست) تا هیچ‌وقت دو کانتینر هم‌زمان روی یک پورت bind نشوند؛ سوییچ نهایی پورت/روتینگ فقط در فاز ۸ و از طریق Gateway انجام می‌شود، نه با تغییر پورت production.
@@ -163,7 +163,7 @@ Status: Accepted
 تصمیم:
 - `corevia-payment` pipeline مستقل خودش را دارد (فاز ۴)، ولی الگوی build/push/deploy را از همان jobهای موجود `build:payment-service`/`deploy:payment-service` در `market/.gitlab-ci.yml` کپی می‌کند، با تغییر نام‌ها طبق DEC-011 (`corevia-payment` به‌جای `payment-service`).
 - Versioning: از همان الگوی موجود `PAYMENT_APP_VERSION` در فایل `.env` سرویس استفاده می‌شود؛ برای `corevia-payment` کلید معادل (مثلاً `PAYMENT_APP_VERSION` همان، چون فایل `.env` هم مهاجرت می‌کند) نگه‌داشته می‌شود تا اسکریپت‌های deploy موجود بدون تغییر منطق کار کنند.
-- Registry: همان `nexus.getcorevia.ir:8083` (ثبت‌شده و در حال کار)، فقط با نام ایمیج جدید `corevia-payment`.
+- Registry: همان `nexus.example.invalid:8083` (ثبت‌شده و در حال کار)، فقط با نام ایمیج جدید `corevia-payment`.
 - evidence: `market/.gitlab-ci.yml` خطوط ۱۹۸۶ به بعد (`build:payment-service`)، ۲۰۲۶ به بعد (`deploy:payment-service`).
 
 ### DEC-013 - namespace مستقل Vault/Consul: `corevia/club` (به‌جای مسیر مشتری نیک‌پلاس)

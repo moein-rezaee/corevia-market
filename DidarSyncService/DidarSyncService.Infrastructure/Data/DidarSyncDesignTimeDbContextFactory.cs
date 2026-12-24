@@ -16,14 +16,14 @@ public sealed class DidarSyncDesignTimeDbContextFactory : IDesignTimeDbContextFa
         if (provider.Contains("sqlserver", StringComparison.Ordinal) || provider == "sql")
         {
             var connectionString = Environment.GetEnvironmentVariable("DIDARSYNC_DESIGN_TIME_CONNECTION")
-                ?? "Server=localhost,1433;Database=didarsyncdb;User Id=sa;Password=Password123!;TrustServerCertificate=true;";
+                ?? "Server=localhost,1433;Database=didarsyncdb;User Id=sa;Password=REPLACE_ME;TrustServerCertificate=true;";
 
             options.UseSqlServer(connectionString);
         }
         else
         {
             var connectionString = Environment.GetEnvironmentVariable("DIDARSYNC_DESIGN_TIME_CONNECTION")
-                ?? "Host=localhost;Port=5432;Database=didarsyncdb;Username=postgres;Password=postgres";
+                ?? "Host=localhost;Port=5432;Database=didarsyncdb;Username=postgres;Password=REPLACE_ME";
 
             options.UseNpgsql(connectionString);
         }

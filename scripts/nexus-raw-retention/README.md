@@ -28,7 +28,7 @@ Execution flow is two-phase, same as the image-retention tool:
 
 | Variable/Flag        | Description                                     | Default                     |
 | --------------------- | ------------------------------------------------ | ---------------------------- |
-| `--nexus-base-url`    | Nexus API base URL                                | `http://87.107.8.155:8081`   |
+| `--nexus-base-url`    | Nexus API base URL                                | `http://198.51.100.155:8081`   |
 | `--repository`        | Nexus raw hosted repository name                  | `raw-installers-hosted`      |
 | `--keep`               | Versions to keep per package+platform group       | `2`                           |
 | `--min-size-bytes`     | Only report/delete groups at or above this size   | `0` (all)                     |

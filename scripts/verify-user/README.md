@@ -46,14 +46,14 @@ chmod +x ../otp-reader/read.sh
 ./verify.sh 09123456789 --json
 
 # Custom server
-./verify.sh 09123456789 -s 192.168.1.100 -p 5270
+./verify.sh 09123456789 -s 192.0.2.100 -p 5270
 ```
 
 ## Options
 
 | Option | Description | Default |
 |--------|-------------|---------|
-| `-s, --server` | Server address | `87.107.8.155` |
+| `-s, --server` | Server address | `198.51.100.155` |
 | `-p, --port` | Identity service port | `5270` |
 | `--max-attempts` | Retry count for Send/Read/Verify cycle | `3` |
 | `-j, --json` | Raw JSON output | `false` |
@@ -87,7 +87,7 @@ Body: {"phoneNumber": "09123456789", "code": "123456"}
 ╚══════════════════════════════════════════════════════════════╝
 
 ℹ️  Phone Number: 09123456789
-ℹ️  Server: 87.107.8.155:5270
+ℹ️  Server: 198.51.100.155:5270
 
 [1/3] 📱 Sending OTP code...
 ✅ OTP code sent
@@ -171,7 +171,7 @@ This document covers operational usage, maintenance expectations, and integratio
 
 ## Change Log
 - 2026-04-30: Added automatic retry flow for temporary `Identity/Verify` failures with fresh OTP fetch per attempt.
-- 2026-04-29: Updated the default Identity host to `87.107.8.155` so OTP send/verify uses the live runtime server by default.
+- 2026-04-29: Updated the default Identity host to `198.51.100.155` so OTP send/verify uses the live runtime server by default.
 - 2026-02-17: Standard sections normalized by documentation governance automation.
 
 ## Ownership

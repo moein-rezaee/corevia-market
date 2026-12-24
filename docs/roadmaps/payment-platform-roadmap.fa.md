@@ -7,7 +7,7 @@
 - Children:
   - [Market Payment/Profile Roadmap](./market-payment-profile-roadmap.fa.md) — مالک قاعدهٔ کسب‌وکار پرداخت (checkout، افزایش اعتبار، ترتیب Invoice/Receipt، پیامک، UI نتیجهٔ پرداخت).
   - [Payment Service Repo Migration and IranTarakonesh Provider Roadmap](./services/payment-service-repo-migration-roadmap.fa.md) — مالک لایهٔ ریپو/زیرساخت/CI‌CD و پرووایدرهای پرداخت.
-- Depends On: [Corevia Standards](http://gitlab.getcorevia.ir/corevia/standards/-/blob/develop/README.fa.md)
+- Depends On: [Corevia Standards](http://gitlab.example.invalid/corevia/standards/-/blob/develop/README.fa.md)
 
 ## Endpoint / Definition of Done
 - هر تغییری که از مسیر هرکدام از دو رودمپ فرزند وارد `PaymentService` می‌شود، به یک هدف نهایی واحد converge می‌کند: یک `PaymentService` مستقل و چندپرووایدره (Sep + IranTarakonesh) که دقیقاً همان قاعدهٔ کسب‌وکار تاییدشدهٔ مارکت (مالکیت رودمپ Payment/Profile) را — بدون افتراق رفتار بین پرووایدرها — سرویس می‌دهد.
@@ -33,13 +33,13 @@
 ## نقاط تلاقی (Cross-Cutting Concerns)
 - **قرارداد `IPaymentGateway` / رفتار Verify:** هر تغییری که رودمپ Repo Migration در امضای `StartAsync`/`VerifyAsync` یا مدل idempotency بدهد، باید با فرض‌های ثبت‌شده در [market-payment-profile-payment-rule.fa.md](../specs/market-payment-profile-payment-rule.fa.md) (بخش Idempotency Alignment) چک شود.
 - **ترتیب Invoice/Receipt و کارهای جانبی Post-Processing:** رودمپ Repo Migration وعده داده این رفتار را دست‌نخورده منتقل کند (فاز ۲ آن رودمپ)؛ هر انحراف باید همزمان در هر دو رودمپ ثبت شود.
-- **مسیر Callback:** رودمپ Payment/Profile مقادیر `SEP_CALLBACK_URL`/`PAYMENT_RECEIPT_URL` را از Vault/env می‌خواند؛ الگوی مشابه برای Callback جدید IranTarakonesh (`payment.getcorevia.ir/IranTarakonesh/Callback`) باید همین قاعده را رعایت کند، نه یک قرارداد جدا.
+- **مسیر Callback:** رودمپ Payment/Profile مقادیر `SEP_CALLBACK_URL`/`PAYMENT_RECEIPT_URL` را از Vault/env می‌خواند؛ الگوی مشابه برای Callback جدید IranTarakonesh (`payment.example.invalid/IranTarakonesh/Callback`) باید همین قاعده را رعایت کند، نه یک قرارداد جدا.
 - **Cutover نهایی:** فاز ۸ رودمپ Repo Migration (حذف سورس از market) نباید قبل از این انجام شود که رودمپ Payment/Profile هیچ کار باز مرتبط با implementation فعلی `PaymentService` نداشته باشد؛ قبل از اجرای فاز ۸، وضعیت «باقی‌مانده» رودمپ Payment/Profile باید بررسی شود.
 
 ## Run / Usage
 - برای قاعدهٔ کسب‌وکار پرداخت، افزایش اعتبار، ثبت‌نام و پروفایل: [market-payment-profile-roadmap.fa.md](./market-payment-profile-roadmap.fa.md)
 - برای مهاجرت ریپوی PaymentService و افزودن پرووایدر IranTarakonesh: [payment-service-repo-migration-roadmap.fa.md](./services/payment-service-repo-migration-roadmap.fa.md)
-- برای اسپک بیزنسی کامل پرووایدر IranTarakonesh: [payment-service-irantarakonesh-business-spec.fa.md](https://gitlab.getcorevia.ir/corevia/payment/-/blob/develop/docs/specs/payment-service-irantarakonesh-business-spec.fa.md)
+- برای اسپک بیزنسی کامل پرووایدر IranTarakonesh: [payment-service-irantarakonesh-business-spec.fa.md](https://gitlab.example.invalid/corevia/payment/-/blob/develop/docs/specs/payment-service-irantarakonesh-business-spec.fa.md)
 
 ## Validation / Verification
 - هر دو لینک Children در دسترس و معتبرند.

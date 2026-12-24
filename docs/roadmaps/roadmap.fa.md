@@ -10,13 +10,13 @@
 - Parent: none
 - Previous: none
 - Next: [Market Payment/Profile Delivery Roadmap](./services/market-payment-profile-delivery-roadmap.fa.md)
-- Depends On: [Corevia Standards](http://gitlab.getcorevia.ir/corevia/standards/-/blob/develop/README.fa.md)
+- Depends On: [Corevia Standards](http://gitlab.example.invalid/corevia/standards/-/blob/develop/README.fa.md)
 - Updates: roadmap discovery
 
 ## Purpose
 این فایل entrypoint نازک برای validator استاندارد است. جزئیات اجرای پرداخت، پروفایل و ثبت‌نام در roadmap فرعی نگهداری می‌شود.
 
-**نکته:** سورس اپلیکیشن Payment و مستندات سطح‌سرویسش به ریپوی مستقل [`corevia-payment`](https://gitlab.getcorevia.ir/corevia/payment) منتقل شده (طبق DEC-018، [decision log](../decisions/payment-service-repo-migration-decision-log.fa.md)). `corevia-market` همچنان نمونهٔ خودش (نیک‌پلاس) از این سرویس را deploy و اجرا می‌کند — دیتابیس، config و namespace مستقل Consul/Vault خودش دست‌نخورده است — اما CI الان به‌جای build از سورس محلی، ایمیج از‌پیش‌ساخته را از `corevia-payment` pull می‌کند. فقط config زمان-دیپلوی (`PaymentService/{.env,appsettings.json,docker-compose.yml,ocelot.payment.json}`) در همین ریپو باقی مانده.
+**نکته:** سورس اپلیکیشن Payment و مستندات سطح‌سرویسش به ریپوی مستقل [`corevia-payment`](https://gitlab.example.invalid/corevia/payment) منتقل شده (طبق DEC-018، [decision log](../decisions/payment-service-repo-migration-decision-log.fa.md)). `corevia-market` همچنان نمونهٔ خودش (نیک‌پلاس) از این سرویس را deploy و اجرا می‌کند — دیتابیس، config و namespace مستقل Consul/Vault خودش دست‌نخورده است — اما CI الان به‌جای build از سورس محلی، ایمیج از‌پیش‌ساخته را از `corevia-payment` pull می‌کند. فقط config زمان-دیپلوی (`PaymentService/{.env,appsettings.json,docker-compose.yml,ocelot.payment.json}`) در همین ریپو باقی مانده.
 
 ## Scope
 - لینک به roadmapهای فعال مارکت.

@@ -15,7 +15,7 @@ Deploy OnlineShop microservices to a remote Docker Compose environment using loc
 ### For Remote Deployments
 
 - SSH key configured in `~/.ssh/config`
-- Access to server `87.107.8.155` with user `ubuntu`
+- Access to server `198.51.100.155` with user `ubuntu`
 - Docker and Docker Compose installed on remote server
 
 ### For Local Source Mode
@@ -54,10 +54,10 @@ chmod +x deploy.sh
 | `-d, --dry-run` | Show deployment plan without executing |
 | `-v, --verbose` | Show detailed output |
 | `-y, --yes` | Non-interactive mode (answer yes to all prompts) |
-| `-s, --server HOST` | Server address (default: 87.107.8.155) |
+| `-s, --server HOST` | Server address (default: 198.51.100.155) |
 | `-u, --user USER` | SSH user (default: ubuntu) |
 | `-k, --key PATH` | SSH key path (default: ~/.ssh/ar-online-shop-privatekey.pem) |
-| `-r, --registry REG` | Registry address (default: nexus.getcorevia.ir:8083) |
+| `-r, --registry REG` | Registry address (default: nexus.example.invalid:8083) |
 | `--all` | Deploy all services |
 | `--local` | Sync local compose files and deploy on remote server (default) |
 | `--remote` | Deploy using compose files already on remote server |
@@ -75,10 +75,10 @@ chmod +x deploy.sh
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `DEPLOY_SERVER` | Target server address | `87.107.8.155` |
+| `DEPLOY_SERVER` | Target server address | `198.51.100.155` |
 | `DEPLOY_USER` | SSH user | `ubuntu` |
 | `DEPLOY_SSH_KEY` | SSH key path | `~/.ssh/ar-online-shop-privatekey.pem` |
-| `DEPLOY_REGISTRY` | Docker registry | `nexus.getcorevia.ir:8083` |
+| `DEPLOY_REGISTRY` | Docker registry | `nexus.example.invalid:8083` |
 | `DEPLOY_MODE` | Compose source: `local` or `remote` | `local` |
 | `DEPLOY_COMPOSE_DIR` | Remote compose directory (local mode defaults to `/home/<user>/onlineshop` when unset) | `/opt/onlineshop` |
 | `DEPLOY_LOG_DIR` | Log directory | `./logs` (local) or `/var/log/onlineshop` (remote) |
@@ -225,15 +225,15 @@ Layer 3 (Depends on Layer 2):
 
 🔍 Deployment Mode Selection:
    [1] Local  - Sync local compose files and deploy on remote server
-   [2] Remote - Use remote compose files on server (87.107.8.155)
+   [2] Remote - Use remote compose files on server (198.51.100.155)
 
 Select mode [1-2]: 1
 
 ⚙️ Configuration:
    ├─ Source:      local
    ├─ Target:      remote
-   ├─ Server:      ubuntu@87.107.8.155
-   ├─ Registry:    nexus.getcorevia.ir:8083
+   ├─ Server:      ubuntu@198.51.100.155
+   ├─ Registry:    nexus.example.invalid:8083
    └─ Services:    11 services (all)
 
 📋 Deployment Plan:
@@ -342,7 +342,7 @@ After deployment, logs are collected for each service:
 cat ./logs/deploy-20251221-193045/catalog-service.log
 
 # Remote
-ssh ubuntu@87.107.8.155 "cat /var/log/onlineshop/deploy-20251221-193045/catalog-service.log"
+ssh ubuntu@198.51.100.155 "cat /var/log/onlineshop/deploy-20251221-193045/catalog-service.log"
 ```
 
 ## Image Verification
@@ -351,7 +351,7 @@ Before deployment, the script verifies images exist in registry:
 
 ```bash
 # Check if image exists
-docker manifest inspect nexus.getcorevia.ir:8083/catalog-service:v1.1.0
+docker manifest inspect nexus.example.invalid:8083/catalog-service:v1.1.0
 ```
 
 **If image not found:**
@@ -500,7 +500,7 @@ deploy:
 
 ⚙️ Configuration:
    ├─ Mode:        Local
-   ├─ Registry:    nexus.getcorevia.ir:8083
+   ├─ Registry:    nexus.example.invalid:8083
    ├─ Services:    3 services
    └─ Parallel:    Enabled
 
@@ -538,7 +538,7 @@ deploy:
    ✅ Stopped in 2s
    🗑️  Removing container...
    ✅ Removed
-   📥 Pulling nexus.getcorevia.ir:8083/catalog-service:v1.1.0...
+   📥 Pulling nexus.example.invalid:8083/catalog-service:v1.1.0...
    ✅ Pulled in 8s
    🚀 Starting catalog-service...
    ✅ Started in 3s
@@ -622,7 +622,7 @@ This document covers operational usage, maintenance expectations, and integratio
 - Re-verify main environment values before rollback decisions.
 
 ## Change Log
-- 2026-05-01: [Historical] Updated deploy defaults to the then-live runtime (`DEPLOY_SERVER=87.107.8.155`, `DEPLOY_REGISTRY=87.107.8.155:8082`) and aligned examples/options with those values. The active registry default is now `nexus.getcorevia.ir:8083`.
+- 2026-05-01: [Historical] Updated deploy defaults to the then-live runtime (`DEPLOY_SERVER=198.51.100.155`, `DEPLOY_REGISTRY=198.51.100.155:8082`) and aligned examples/options with those values. The active registry default is now `nexus.example.invalid:8083`.
 - 2026-02-17: Standard sections normalized by documentation governance automation.
 
 ## Ownership

@@ -11,7 +11,7 @@ intent:
   purpose: Control backend and frontend payment/profile work through Nexus readiness, MR creation, review/fix, merge, test deploy, and end-to-end delivery.
   endpoint:
     - Backend and frontend MRs are created, reviewed, fixed, and merged with evidence.
-    - Nexus destinations for involved source/dependency/image flows are verified on server 87.107.8.155 before MR/deploy work proceeds.
+    - Nexus destinations for involved source/dependency/image flows are verified on server 198.51.100.155 before MR/deploy work proceeds.
     - Backend and frontend payment/profile flows are deployed to test and smoke/e2e validated.
     - Defect loops are tracked through final delivery.
   scope:
@@ -45,8 +45,8 @@ sections:
     - name: Nexus and Branch Readiness Gate
       tasks:
         - Record backend and frontend git status.
-        - Scan backend Nexus and registry references for 87.107.8.155.
-        - Scan frontend Nexus and registry references for 87.107.8.155.
+        - Scan backend Nexus and registry references for 198.51.100.155.
+        - Scan frontend Nexus and registry references for 198.51.100.155.
         - Determine frontend branch handling without losing local changes.
         - Record validation matrix for later phases.
       acceptance:
@@ -74,7 +74,7 @@ sections:
       acceptance:
         - Frontend MR is review-ready without known blockers.
         - No UI path changes person type.
-        - Dependency and build sources point to Nexus 87.107.8.155.
+        - Dependency and build sources point to Nexus 198.51.100.155.
     - name: MR Review Fix and Merge Loop
       tasks:
         - Triage and fix backend MR feedback.
@@ -87,7 +87,7 @@ sections:
         - MRs have fresh validation after final fixes.
     - name: Test Deploy and End-to-End Validation
       tasks:
-        - Publish or verify backend and frontend artifacts on Nexus 87.107.8.155.
+        - Publish or verify backend and frontend artifacts on Nexus 198.51.100.155.
         - Deploy backend and frontend to test.
         - Run checkout payment e2e.
         - Run wallet top-up e2e.
@@ -95,7 +95,7 @@ sections:
         - Fix deploy/e2e defects until final pass.
       acceptance:
         - Payment/profile flows pass on test or accepted exceptions are recorded.
-        - Test deploy used Nexus destination 87.107.8.155.
+        - Test deploy used Nexus destination 198.51.100.155.
         - Final delivery is ready for stakeholder announcement.
   validation:
     - Roadmap create/update values pass.

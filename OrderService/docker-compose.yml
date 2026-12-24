@@ -1,12 +1,12 @@
 services:
   orderservice:
-    image:  ${REGISTRY:-nexus.getcorevia.ir:8083}/order-service:${ORDER_APP_VERSION:-1.2.3}
+    image:  ${REGISTRY:-nexus.example.invalid:8083}/order-service:${ORDER_APP_VERSION:-1.2.3}
     container_name: order-service
     build:
       context: ..
       dockerfile: OrderService/OrderService.Api/Dockerfile
       args:
-        DOCKER_REGISTRY: ${REGISTRY:-nexus.getcorevia.ir:8083}
+        DOCKER_REGISTRY: ${REGISTRY:-nexus.example.invalid:8083}
       secrets:
         - nuget_config
     env_file:

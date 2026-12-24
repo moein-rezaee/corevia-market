@@ -39,18 +39,18 @@
 - Direct pushes to `develop` run the same pre-build governance gate before any build/deploy stage.
 - A pre-build governance gate must execute before any build/deploy stage and fail the pipeline when required version bumps, docs updates, or specs updates are missing.
 - Repository-level CI/workflow changes must update global specs and project version metadata in the same change.
-- CI job and service images must use the canonical private Nexus registry endpoint (`nexus.getcorevia.ir:8083`). The retired `10.78.0.2:8082`, `87.107.8.155:8082`, and `18882` compatibility paths are prohibited.
+- CI job and service images must use the canonical private Nexus registry endpoint (`nexus.example.invalid:8083`). The retired `192.0.2.2:8082`, `198.51.100.155:8082`, and `18882` compatibility paths are prohibited.
 - NotificationService CI/CD must create and mount persistent push storage; the derived customer/environment Consul key is provisioned by the runtime-provider workflow, with no customer-specific path hardcoded in deploy scripts.
 - Direct pushes to `develop` must create a valid pipeline while documentation publication remains outside this repository.
 - Direct pushes to `develop` must run source documentation governance checks without starting a publication job.
 - Direct pushes to `develop` that change repository-level GitLab workflow files may re-trigger impacted service build jobs so fresh deployable images can still be produced after CI-rule fixes.
 - Root Docusaurus validation/deployment jobs must remain absent from CI until the temporary suspension is explicitly reverted in the pipeline and specs.
 - Root docs source files, Docusaurus config, and `docs-site` artifacts must not be removed during the suspension.
-- Backend Docker image references must use Docker-compatible registry names without URL schemes. Pull and push defaults use the canonical Nexus Docker registry at `nexus.getcorevia.ir:8083`; `http://nexus.getcorevia.ir:8081` is reserved for Nexus UI/API and NuGet HTTP endpoints. The historical customer Nexus at `87.107.8.155` (any port) is retired and unreachable.
+- Backend Docker image references must use Docker-compatible registry names without URL schemes. Pull and push defaults use the canonical Nexus Docker registry at `nexus.example.invalid:8083`; `http://nexus.example.invalid:8081` is reserved for Nexus UI/API and NuGet HTTP endpoints. The historical customer Nexus at `198.51.100.155` (any port) is retired and unreachable.
 - Backend Dockerfiles must expose `NUGET_SOURCE` as a build argument and apply it to the shared `NuGet.config` before `dotnet restore`.
-- Root CI restore uses `http://10.78.0.2:8081/repository/nuget-group/index.json` — the platform host's own private IP, not the public `nexus.getcorevia.ir` hostname, because the CI job runs on the same host as the Nexus container and the public hostname forces an unnecessary hairpin NAT round-trip back to that same machine (see `docs/specs/changelog.md` 0.6.43). Local (non-CI) build defaults, which cannot reach `10.78.0.2`, restore through the public Nexus NuGet endpoint: `http://nexus.getcorevia.ir:8081/repository/nuget-group/index.json`.
+- Root CI restore uses `http://192.0.2.2:8081/repository/nuget-group/index.json` — the platform host's own private IP, not the public `nexus.example.invalid` hostname, because the CI job runs on the same host as the Nexus container and the public hostname forces an unnecessary hairpin NAT round-trip back to that same machine (see `docs/specs/changelog.md` 0.6.43). Local (non-CI) build defaults, which cannot reach `192.0.2.2`, restore through the public Nexus NuGet endpoint: `http://nexus.example.invalid:8081/repository/nuget-group/index.json`.
 - Backend Dockerfiles must keep restore cache boundaries stable by copying only solution/global metadata and project files before `dotnet restore`; full service/shared source trees are copied only after restore.
-- Backend Dockerfiles and compose build args must use the common `DOCKER_REGISTRY` base-image argument with the Nexus Docker registry default `nexus.getcorevia.ir:8083`.
+- Backend Dockerfiles and compose build args must use the common `DOCKER_REGISTRY` base-image argument with the Nexus Docker registry default `nexus.example.invalid:8083`.
 - Local repository builds must honor `global.json` and use the pinned .NET 9 SDK family to stay aligned with Docker SDK images.
 
 - Documentation publication jobs are not part of this repository's CI contract.

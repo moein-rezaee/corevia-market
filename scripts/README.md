@@ -154,7 +154,7 @@ Default server configuration:
 
 | Setting | Value |
 |---------|-------|
-| Server | `87.107.8.155` |
+| Server | `198.51.100.155` |
 | Identity Port | `5270` |
 | Sepidar Port | `5090` |
 | Redis Port | `6379` |
@@ -177,7 +177,7 @@ cd scripts/verify-user
 TOKEN=$(./verify.sh 09123456789 --json | jq -r '.accessToken')
 
 # Use token elsewhere
-curl -H "Authorization: Bearer $TOKEN" http://server/api/endpoint
+curl -H "Authorization: Bearer <REDACTED_TOKEN>" http://server/api/endpoint
 ```
 
 ### Pattern 3: CI/CD Docker Builds

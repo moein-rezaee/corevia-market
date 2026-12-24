@@ -175,7 +175,7 @@ IdentityService سرویس احراز هویت اکوسیستم OnlineShop اس�
 
 ## سطح MCP (Profile استاندارد Corevia)
 
-معماری عمومی، امنیت، ToolSpec، Transport، Migration، Compatibility، Rollback و Acceptance از [استاندارد ایجاد و مهاجرت سورس MCP در Corevia](https://gitlab.getcorevia.ir/corevia/standards/-/blob/main/docs/specs/mcp/README.fa.md) و [قراردادهای الزامی MCP](https://gitlab.getcorevia.ir/corevia/standards/-/blob/main/docs/specs/mcp/contracts.fa.md) به ارث می‌رسند. IdentityService اولین Service Profile مصرف‌کننده است و قواعد عمومی را دوباره تعریف نمی‌کند.
+معماری عمومی، امنیت، ToolSpec، Transport، Migration، Compatibility، Rollback و Acceptance از [استاندارد ایجاد و مهاجرت سورس MCP در Corevia](https://gitlab.example.invalid/corevia/standards/-/blob/main/docs/specs/mcp/README.fa.md) و [قراردادهای الزامی MCP](https://gitlab.example.invalid/corevia/standards/-/blob/main/docs/specs/mcp/contracts.fa.md) به ارث می‌رسند. IdentityService اولین Service Profile مصرف‌کننده است و قواعد عمومی را دوباره تعریف نمی‌کند.
 
 قرارداد اختصاصی Identity:
 
@@ -313,7 +313,7 @@ docker compose -f IdentityService/docker-compose.yml up --build
 برای اندپوینت‌های نیازمند JWT (Profile, Users, Roles, Permissions, Scopes, Clients, Sessions, Tenants, UserTenants, UserRoles)، ابتدا AccessToken را از `/v1/api/Identity/Verify` یا `/token` (با `grant_type=refresh_token`) بگیرید و در هدر ارسال کنید:
 
 ```http
-Authorization: Bearer {accessToken}
+Authorization: Bearer <REDACTED_TOKEN>}
 ```
 
 <!-- OPS_BASELINE_2026_02_17_FA -->

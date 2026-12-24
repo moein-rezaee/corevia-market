@@ -78,7 +78,7 @@ This extension provides:
 ```bash
 # M2M Client credentials (do not put secrets in appsettings.json)
 SERVICE_AUTH_CLIENT_ID=order-service
-SERVICE_AUTH_CLIENT_SECRET=ord-s3cr3t-k3y-f0r-m2m-auth-2024
+SERVICE_AUTH_CLIENT_SECRET=<REDACTED_SECRET>
 ```
 
 ### 4. Register in Program.cs
@@ -195,7 +195,7 @@ M2M clients are seeded in IdentityService. See `IdentityService/IdentityService.
 
 ```bash
 SERVICE_AUTH_CLIENT_ID=order-service
-SERVICE_AUTH_CLIENT_SECRET=ord-s3cr3t-k3y-f0r-m2m-auth-2024
+SERVICE_AUTH_CLIENT_SECRET=<REDACTED_SECRET>
 ```
 
 

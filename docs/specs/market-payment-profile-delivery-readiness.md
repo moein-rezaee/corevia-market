@@ -7,9 +7,9 @@ This report is the Phase 1 evidence for the payment/profile delivery roadmap. Th
 
 ## Current Registry Correction (2026-08-28)
 This document contains a historical Phase 1 snapshot. The active Market policy is now sourced from Corevia Bridge:
-- Docker images and CI job/service images use `nexus.getcorevia.ir:8083`.
-- NuGet uses `http://nexus.getcorevia.ir:8081/repository/nuget-group/index.json`.
-- Active references to `10.78.0.2:8082`, `87.107.8.155:8082`, and `18882` are prohibited; old endpoint values retained below are historical evidence only.
+- Docker images and CI job/service images use `nexus.example.invalid:8083`.
+- NuGet uses `http://nexus.example.invalid:8081/repository/nuget-group/index.json`.
+- Active references to `192.0.2.2:8082`, `198.51.100.155:8082`, and `18882` are prohibited; old endpoint values retained below are historical evidence only.
 - Market Dockerfiles restore through an ephemeral BuildKit secret generated from runtime `NEXUS_USER`/`NEXUS_PASSWORD`; repository `NuGet.config` contains no credentials.
 - The remaining acceptance gate is runner-origin readback of the canonical endpoint and a successful replacement MR pipeline. This correction does not authorize merge, deploy, or external Nexus mutation.
 
@@ -35,21 +35,21 @@ Frontend repo `corevia-nikplus-ui`:
 
 ## Historical Nexus Target Summary (2026-06-18)
 Backend scan:
-- Runtime Docker image defaults in service `Dockerfile` and `docker-compose.yml` files point to `87.107.8.155:8082`.
-- Backend NuGet defaults point to `http://87.107.8.155:8081/repository/nuget-group/index.json` or the root Nexus feed under `87.107.8.155`.
-- Docker build/deploy helper defaults point to `87.107.8.155:8082`.
-- NuGet sync defaults point to `http://87.107.8.155:8081`; its upstream proxy remote remains `https://api.nuget.org/v3/index.json`, which is expected for mirror population and is not a runtime target.
+- Runtime Docker image defaults in service `Dockerfile` and `docker-compose.yml` files point to `198.51.100.155:8082`.
+- Backend NuGet defaults point to `http://198.51.100.155:8081/repository/nuget-group/index.json` or the root Nexus feed under `198.51.100.155`.
+- Docker build/deploy helper defaults point to `198.51.100.155:8082`.
+- NuGet sync defaults point to `http://198.51.100.155:8081`; its upstream proxy remote remains `https://api.nuget.org/v3/index.json`, which is expected for mirror population and is not a runtime target.
 
 Frontend scan:
-- `.env.example` sets `NEXUS_REGISTRY`, `NEXUS_DOCKER_REGISTRY`, and `NEXUS_NPM_URL` to `87.107.8.155`.
-- `Dockerfile` consumes `NEXUS_DOCKER_REGISTRY` and `NEXUS_NPM_URL`; runner fallback is `87.107.8.155:8082`.
+- `.env.example` sets `NEXUS_REGISTRY`, `NEXUS_DOCKER_REGISTRY`, and `NEXUS_NPM_URL` to `198.51.100.155`.
+- `Dockerfile` consumes `NEXUS_DOCKER_REGISTRY` and `NEXUS_NPM_URL`; runner fallback is `198.51.100.155:8082`.
 - `docker-compose.yml` passes Nexus registry and npm variables into the build.
-- `package-lock.json` resolves packages from `http://87.107.8.155:8081/repository/npm-hosted/`.
+- `package-lock.json` resolves packages from `http://198.51.100.155:8081/repository/npm-hosted/`.
 - Frontend sync scripts use public npm as upstream input for mirroring, then publish/check against Nexus; this is not a runtime dependency target.
 
 ## Historical Drift and Blockers (2026-06-18)
 Endpoint drift:
-- No blocker found for the primary backend/frontend build and runtime Nexus target. The expected target is consistently `87.107.8.155`.
+- No blocker found for the primary backend/frontend build and runtime Nexus target. The expected target is consistently `198.51.100.155`.
 - External URLs in docs, samples, canonical SEO, product media, localhost health checks, inter-service container URLs, and upstream mirror sources are not classified as Nexus target drift.
 
 Security blocker for MR readiness:

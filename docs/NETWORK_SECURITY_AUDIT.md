@@ -57,12 +57,12 @@ docker run -d --name basket-service \
 
 
 ```bash
-curl http://87.107.8.155:5269/...
+curl http://198.51.100.155:5269/...
 # Result: Connection refused ✅
 ```
 
 ```bash
-curl http://87.107.8.155:5280/v1/api/Me/Basket/SetPaymentMethod
+curl http://198.51.100.155:5280/v1/api/Me/Basket/SetPaymentMethod
 ```
 
 

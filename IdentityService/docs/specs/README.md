@@ -11,7 +11,7 @@
 - `mcp-flow-verification.md`
 - `mcp-runtime-implementation-evidence.md`
 
-The overview, contracts, and acceptance specs contain the Identity-specific `IdentityService.Mcp` profile, while generic MCP architecture, security, ToolSpec, transport, migration, rollback, and acceptance rules are inherited from the [Corevia MCP Source Standard](https://gitlab.getcorevia.ir/corevia/standards/-/blob/main/docs/specs/mcp/README.md).
+The overview, contracts, and acceptance specs contain the Identity-specific `IdentityService.Mcp` profile, while generic MCP architecture, security, ToolSpec, transport, migration, rollback, and acceptance rules are inherited from the [Corevia MCP Source Standard](https://gitlab.example.invalid/corevia/standards/-/blob/main/docs/specs/mcp/README.md).
 
 The machine-readable service profile is [`.corevia/mcp/identity-service.yaml`](../../../.corevia/mcp/identity-service.yaml). The single service-level entry point is [the create-or-migrate values](../../../.corevia/operations/identity-service-mcp-create-or-migrate.values.yaml); it detects the current source state and routes to the governed child Pattern. Source creation is governed by [the Corevia MCP source values](../../../.corevia/operations/identity-service-mcp-source.values.yaml), migration/adoption by [the Identity MCP migration values](../../../.corevia/operations/identity-service-mcp-migrate-or-adopt.values.yaml), and read-only contract validation by [the MCP contract values](../../../.corevia/operations/identity-service-mcp-contract.values.yaml).
 

@@ -24,7 +24,7 @@ API-driven retention for Nexus proxy repository caches on `srv-nikplus-155`. It 
 
 | Variable              | Description                                  | Default                          |
 | ---------------------- | --------------------------------------------- | --------------------------------- |
-| `NEXUS_BASE_URL`       | Nexus API base URL                            | `http://87.107.8.155:8081`        |
+| `NEXUS_BASE_URL`       | Nexus API base URL                            | `http://198.51.100.155:8081`        |
 | `NEXUS_REPOSITORIES`   | Comma-separated proxy repositories to process | `nuget.org-proxy,npm-proxy`       |
 | `NEXUS_USER`           | Nexus username (required for delete access)   | unset                             |
 | `NEXUS_PASS`           | Nexus password (required for delete access)   | unset                             |

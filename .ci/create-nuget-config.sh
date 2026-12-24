@@ -5,7 +5,7 @@
 # and should pass it to BuildKit as a secret.
 set -eu
 
-NUGET_SOURCE="${NUGET_SOURCE:-http://nexus.getcorevia.ir:8081/repository/nuget-group/index.json}"
+NUGET_SOURCE="${NUGET_SOURCE:-http://nexus.example.invalid:8081/repository/nuget-group/index.json}"
 : "${NEXUS_USER:?NEXUS_USER must be set}"
 : "${NEXUS_PASSWORD:?NEXUS_PASSWORD must be set}"
 

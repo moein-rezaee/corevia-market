@@ -1,13 +1,13 @@
 services:
   didarsyncservice:
-    image: ${REGISTRY:-nexus.getcorevia.ir:8083}/didarsync-service:${DIDARSYNC_APP_VERSION:-0.1.24}
+    image: ${REGISTRY:-nexus.example.invalid:8083}/didarsync-service:${DIDARSYNC_APP_VERSION:-0.1.24}
     container_name: didarsync-service
     build:
       context: ..
       dockerfile: DidarSyncService/DidarSyncService.Api/Dockerfile
       args:
-        DOCKER_REGISTRY: ${DOCKER_REGISTRY:-nexus.getcorevia.ir:8083}
-        NUGET_SOURCE: ${NUGET_SOURCE:-http://nexus.getcorevia.ir:8081/repository/nuget-hosted/index.json}
+        DOCKER_REGISTRY: ${DOCKER_REGISTRY:-nexus.example.invalid:8083}
+        NUGET_SOURCE: ${NUGET_SOURCE:-http://nexus.example.invalid:8081/repository/nuget-hosted/index.json}
     env_file:
       - ./DidarSyncService.Api/.env
     environment:

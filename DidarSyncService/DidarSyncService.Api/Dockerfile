@@ -1,6 +1,6 @@
-ARG DOCKER_REGISTRY=nexus.getcorevia.ir:8083
+ARG DOCKER_REGISTRY=nexus.example.invalid:8083
 FROM ${DOCKER_REGISTRY}/dotnet/sdk:9.0 AS build
-ARG NUGET_SOURCE=http://nexus.getcorevia.ir:8081/repository/nuget-hosted/index.json
+ARG NUGET_SOURCE=http://nexus.example.invalid:8081/repository/nuget-hosted/index.json
 WORKDIR /src
 ENV DOTNET_CLI_TELEMETRY_OPTOUT=1 \
     DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1 \

@@ -35,7 +35,7 @@
 
 ## Corevia MCP Standard Profile
 
-The generic MCP architecture, security, ToolSpec, transport, migration, compatibility, rollback, and acceptance rules are inherited from the [Corevia MCP Source Standard](https://gitlab.getcorevia.ir/corevia/standards/-/blob/main/docs/specs/mcp/README.md) and [normative MCP contracts](https://gitlab.getcorevia.ir/corevia/standards/-/blob/main/docs/specs/mcp/contracts.md). The machine-readable Identity profile is [`.corevia/mcp/identity-service.yaml`](../../../.corevia/mcp/identity-service.yaml).
+The generic MCP architecture, security, ToolSpec, transport, migration, compatibility, rollback, and acceptance rules are inherited from the [Corevia MCP Source Standard](https://gitlab.example.invalid/corevia/standards/-/blob/main/docs/specs/mcp/README.md) and [normative MCP contracts](https://gitlab.example.invalid/corevia/standards/-/blob/main/docs/specs/mcp/contracts.md). The machine-readable Identity profile is [`.corevia/mcp/identity-service.yaml`](../../../.corevia/mcp/identity-service.yaml).
 
 Identity-specific profile:
 

@@ -148,12 +148,12 @@ node index.js 09150501658
 ```bash
 # 1. Add item to basket
 curl -X POST http://localhost:3000/server/api/cart/items \
-  -H "Authorization: Bearer {token}" \
+  -H "Authorization: Bearer <REDACTED_TOKEN>}" \
   -d '{"itemId": "...", "quantity": 1}'
 
 # 2. Checkout
 curl -X POST http://localhost:5269/v1/api/Me/Basket/Checkout \
-  -H "Authorization: Bearer {token}" \
+  -H "Authorization: Bearer <REDACTED_TOKEN>}" \
   -d '{
     "addressId": "...",
     "deliveryMethodId": "1",
@@ -162,7 +162,7 @@ curl -X POST http://localhost:5269/v1/api/Me/Basket/Checkout \
 
 # 3. Simulate payment callback
 curl -X POST http://localhost:5273/v1/api/Payment/Callback/Sep \
-  -d "RefNum=123456&ResCode=0&State=OK"
+  -d "RefNum=${TEST_REFNUM}&ResCode=0&State=OK"
 ```
 
 ---

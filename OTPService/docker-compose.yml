@@ -1,12 +1,12 @@
 services:
   otpservice:
-    image: ${REGISTRY:-nexus.getcorevia.ir:8083}/otp-service:${OTP_APP_VERSION:-0.0.0}
+    image: ${REGISTRY:-nexus.example.invalid:8083}/otp-service:${OTP_APP_VERSION:-0.0.0}
     container_name: otp-service
     build:
       context: ..
       dockerfile: OTPService/OTPService.Api/Dockerfile
       args:
-        DOCKER_REGISTRY: ${REGISTRY:-nexus.getcorevia.ir:8083}
+        DOCKER_REGISTRY: ${REGISTRY:-nexus.example.invalid:8083}
       secrets:
         - nuget_config
     ports:

@@ -34,7 +34,7 @@ Example:
 ./register.sh ABC123456 -P 09123456789
 ```
 
-The command connects to `87.107.8.155:5090`, obtains a JWT through `verify-user`, and sends the serial to Sepidar Gateway.
+The command connects to `198.51.100.155:5090`, obtains a JWT through `verify-user`, and sends the serial to Sepidar Gateway.
 
 > The authentication account must have the **SuperAdmin** role.
 
@@ -89,7 +89,7 @@ The file must contain an `accessToken` property, such as the JSON produced by `v
 | `-t, --token <jwt>` | SuperAdmin JWT access token | - |
 | `-P, --phone <phone>` | Phone number used by `verify-user` | `09150501658` |
 | `-f, --token-file <path>` | JSON file containing `accessToken` | - |
-| `-s, --server <address>` | Sepidar server address | `87.107.8.155` |
+| `-s, --server <address>` | Sepidar server address | `198.51.100.155` |
 | `-p, --port <port>` | Sepidar Gateway port | `5090` |
 | `-u, --ssh-user <user>` | SSH user for remote execution | `leader` |
 | `-i, --identity-file <path>` | SSH private key path | `$HOME/.ssh/ar-online-shop-privatekey.pem` |
@@ -117,7 +117,7 @@ The SSH user, key, and password can also be set with `REGISTER_DEVICE_SSH_USER`,
 ./register.sh ABC123456 -P 09123456789 --force
 
 # Use a custom server and gateway port
-./register.sh ABC123456 -P 09123456789 -s 192.168.1.100 -p 5090
+./register.sh ABC123456 -P 09123456789 -s 192.0.2.100 -p 5090
 ```
 
 ## How It Works
@@ -187,7 +187,7 @@ bash -n register.sh
 ## Change Log
 
 - 2026-05-01: Fixed idempotency in `register.sh`: successful responses are cached in both normal and `--json` modes, and upstream `already registered` (`10008101`) is treated as a cached success.
-- 2026-04-29: Updated the default Sepidar Gateway host to `87.107.8.155` so registration targets the live runtime server.
+- 2026-04-29: Updated the default Sepidar Gateway host to `198.51.100.155` so registration targets the live runtime server.
 - 2026-02-17: Standard sections normalized by documentation governance automation.
 
 ## Ownership

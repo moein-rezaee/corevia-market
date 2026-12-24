@@ -77,7 +77,7 @@ Track NotificationService runtime migration work against the repository runtime 
   - Vault secret readability with real runtime token: complete on 2026-04-13 UTC
   - Discovery registration and `passing` health verification: complete on 2026-04-13 UTC
   - Real config/secret-dependent smoke test against deployed runtime: complete on 2026-04-13 UTC
-- Runtime evidence captured from server `87.107.8.155` on 2026-04-13 UTC:
+- Runtime evidence captured from server `198.51.100.155` on 2026-04-13 UTC:
   - deployed NotificationService runtime version: `2.0.5`
   - `curl http://localhost:5260/health` from inside the container returned healthy status
   - `curl http://localhost:5260/` from inside the container reported version `2.0.5`
@@ -104,7 +104,7 @@ Track NotificationService runtime migration work against the repository runtime 
 
 ## Change Log
 - 2026-04-13: Initial NotificationService-specific checklist with local audit evidence, runtime key classification, and explicit blocked status for external provider verification.
-- 2026-04-13: Replaced blocked provider verification with real server evidence from `87.107.8.155`, removed operational metadata keys from the Consul config prefix, and synchronized Consul discovery version tags with the deployed runtime version `2.0.5`.
+- 2026-04-13: Replaced blocked provider verification with real server evidence from `198.51.100.155`, removed operational metadata keys from the Consul config prefix, and synchronized Consul discovery version tags with the deployed runtime version `2.0.5`.
 - 2026-04-13: Normalized NotificationService Consul discovery naming to the canonical `Service.ID` / `CheckID` contract.
 
 ## Ownership

@@ -11,9 +11,9 @@
     <PackageVersion>1.0.0</PackageVersion>
     <Authors>Platform Engineering</Authors>
     <Description>Corevia Kit SQL Server connection-string builder and EF Core provider registration.</Description>
-    <RepositoryUrl>https://gitlab.getcorevia.ir/corevia/corevia-kit</RepositoryUrl>
+    <RepositoryUrl>https://gitlab.example.invalid/corevia/corevia-kit</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
-    <PackageProjectUrl>https://gitlab.getcorevia.ir/corevia/corevia-kit</PackageProjectUrl>
+    <PackageProjectUrl>https://gitlab.example.invalid/corevia/corevia-kit</PackageProjectUrl>
     <PackageLicenseFile>LICENSE.txt</PackageLicenseFile>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>

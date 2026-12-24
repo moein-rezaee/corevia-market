@@ -15,7 +15,7 @@
 - Parent: [Market Roadmap Entrypoint](../roadmap.fa.md)
 - Previous: [Market Payment/Profile Roadmap](../market-payment-profile-roadmap.fa.md)
 - Next: TBD
-- Depends On: [Corevia Standards](http://gitlab.getcorevia.ir/corevia/standards/-/blob/develop/README.fa.md), [Market Payment/Profile Decision Log](../../decisions/market-payment-profile-decision-log.fa.md), Corevia Kit packages
+- Depends On: [Corevia Standards](http://gitlab.example.invalid/corevia/standards/-/blob/develop/README.fa.md), [Market Payment/Profile Decision Log](../../decisions/market-payment-profile-decision-log.fa.md), Corevia Kit packages
 - Updates: BasketService, OrderService, PaymentService, InvoiceService, CustomerService, CatalogService, IdentityService, OTPService, NotificationService, ApiExposer, Corevia Kit adoption
 
 ## Follows

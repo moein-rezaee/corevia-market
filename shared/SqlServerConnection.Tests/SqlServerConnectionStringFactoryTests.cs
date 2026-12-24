@@ -20,10 +20,10 @@ public sealed class SqlServerConnectionStringFactoryTests
     [Fact]
     public void Build_PreservesSqlLoginBehavior()
     {
-        var result = SqlServerConnectionStringFactory.Build("10.0.0.5", "1433", "Sepidar01", "operator", "secret");
+        var result = SqlServerConnectionStringFactory.Build("192.0.2.5", "1433", "Sepidar01", "operator", "secret");
 
         Assert.Equal(
-            "Server=10.0.0.5,1433;Database=Sepidar01;User Id=operator;Password=secret;TrustServerCertificate=True;",
+            "Server=192.0.2.5,1433;Database=Sepidar01;User Id=operator;Password=secret;TrustServerCertificate=True;",
             result);
     }
 

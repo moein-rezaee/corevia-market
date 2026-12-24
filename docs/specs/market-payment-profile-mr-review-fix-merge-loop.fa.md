@@ -6,8 +6,8 @@
 این گزارش evidence اجرای کنترل‌شده Phase 5 در تاریخ 2026-06-18 و تکمیل feedbackهای runtime در تاریخ 2026-06-19 است. هدف فاز، triage feedbackهای MR بک‌اند/فرانت، اصلاح‌های لازم، validation تازه و آماده‌سازی merge بود. commit/push و MR creation با approval جدا انجام شد. merge، deploy، publish یا mutation روی Nexus انجام نشد. mutation محدود Consul برای keyهای غیرحساس Order wallet top-up با approval کاربر انجام و readback شد.
 
 ## اصلاح فعلی CI (2026-08-28)
-- MR فعال مارکت `!163` مربوط به تحویل Identity/MCP است. pipeline `2640` قبل از اجرای scriptها fail شد، چون image runner به مسیر بازنشسته `10.78.0.2:8082` اشاره می‌کرد و endpoint connection refused می‌داد.
-- اصلاح انجام‌شده imageهای job/service در CI، defaultهای Docker، fallbackهای Compose، source NuGet، helperها و restore Docker را به مسیرهای canonical Corevia Bridge منتقل می‌کند: Docker روی `nexus.getcorevia.ir:8083` و NuGet روی `nexus.getcorevia.ir:8081`.
+- MR فعال مارکت `!163` مربوط به تحویل Identity/MCP است. pipeline `2640` قبل از اجرای scriptها fail شد، چون image runner به مسیر بازنشسته `192.0.2.2:8082` اشاره می‌کرد و endpoint connection refused می‌داد.
+- اصلاح انجام‌شده imageهای job/service در CI، defaultهای Docker، fallbackهای Compose، source NuGet، helperها و restore Docker را به مسیرهای canonical Corevia Bridge منتقل می‌کند: Docker روی `nexus.example.invalid:8083` و NuGet روی `nexus.example.invalid:8081`.
 - credential ذخیره‌شده Nexus از source حذف شد. jobهای build config احراز‌شده NuGet را از متغیرهای runtime می‌سازند و فقط به‌صورت secret BuildKit به Docker می‌دهند.
 - pipeline جایگزین باید از origin خود runner readback شود تا بلاکر CI بسته اعلام شود. این یادداشت مجوز merge یا deploy نیست.
 
@@ -17,21 +17,21 @@
 
 ## MR Readback
 - GitLab remoteها:
-  - backend: `http://gitlab.getcorevia.ir/corevia/market.git`
-  - frontend: `http://gitlab.getcorevia.ir/corevia/nikplus-ui.git`
+  - backend: `http://gitlab.example.invalid/corevia/market.git`
+  - frontend: `http://gitlab.example.invalid/corevia/nikplus-ui.git`
 - بعد از فعال شدن VPN، login session موقت و read-only به GitLab API موفق شد و پروژه‌ها readback شدند:
   - backend project: `corevia/market`
   - frontend project: `corevia/nikplus-ui`
 - ابتدا query مربوط به MRهای باز برای هر دو branch نتیجه `NO_OPEN_MR` داد.
 - با approval جدا، commit/push انجام و MRها ساخته شدند:
-  - backend MR: `http://gitlab.getcorevia.ir/corevia/market/-/merge_requests/46`
-  - frontend MR: `http://gitlab.getcorevia.ir/corevia/nikplus-ui/-/merge_requests/2`
+  - backend MR: `http://gitlab.example.invalid/corevia/market/-/merge_requests/46`
+  - frontend MR: `http://gitlab.example.invalid/corevia/nikplus-ui/-/merge_requests/2`
 - readback بعد از ساخت MR:
-  - backend: `opened`, `mergeable`, no conflicts, blocking discussions resolved, pipeline `pending` (`http://gitlab.getcorevia.ir/corevia/market/-/pipelines/646`)
-  - frontend: `opened`, `mergeable`, no conflicts, blocking discussions resolved, pipeline `pending` (`http://gitlab.getcorevia.ir/corevia/nikplus-ui/-/pipelines/647`)
+  - backend: `opened`, `mergeable`, no conflicts, blocking discussions resolved, pipeline `pending` (`http://gitlab.example.invalid/corevia/market/-/pipelines/646`)
+  - frontend: `opened`, `mergeable`, no conflicts, blocking discussions resolved, pipeline `pending` (`http://gitlab.example.invalid/corevia/nikplus-ui/-/pipelines/647`)
 - readback بعد از push اصلاح runtime:
-  - backend: `opened`, `checking`, no conflicts, blocking discussions resolved, head pipeline `pending` (`http://gitlab.getcorevia.ir/corevia/market/-/pipelines/649`)
-  - frontend: `opened`, `mergeable`, no conflicts, blocking discussions resolved, head pipeline `pending` (`http://gitlab.getcorevia.ir/corevia/nikplus-ui/-/pipelines/647`)
+  - backend: `opened`, `checking`, no conflicts, blocking discussions resolved, head pipeline `pending` (`http://gitlab.example.invalid/corevia/market/-/pipelines/649`)
+  - frontend: `opened`, `mergeable`, no conflicts, blocking discussions resolved, head pipeline `pending` (`http://gitlab.example.invalid/corevia/nikplus-ui/-/pipelines/647`)
   - pipelineهای قبلی backend MR بعد از push جدید cancel شدند.
 - user notes/reviewer feedback: none found at readback time.
 - `glab` در محیط فعلی در دسترس نبود.
@@ -51,7 +51,7 @@
   - pipeline شماره `702` روی develop دسترسی موفق به منبع خصوصی NuGet را ثابت کرد و سپس دو ایراد مستقل زیرساختی را آشکار کرد: bind فقط‌خواندنی config داکر Runner مانع جایگزینی اتمیک credential می‌شد و proxy سازگاری IP، body مربوط به uploadهای chunked Docker را forward نمی‌کرد. اصلاح proxy با upload واقعی chunked به اندازه ۱ MiB تأیید شد (`POST=202` و `PATCH=202`) و CI اکنون از مسیر config محلی هر job استفاده می‌کند.
   - در pipeline شماره `704` دانلود packageهای OTP کامل شد، اما restore هنگام بررسی revocation packageهای signed متوقف ماند. trace پردازش، انتظار تکراری DNS برای hostهای خارجی CRL/OCSP متعلق به Symantec را بدون اتصال فعال به Nexus نشان داد؛ CI اکنون در runner ایزوله revocation mode آفلاین NuGet را با حفظ اعتبارسنجی signature انتخاب می‌کند.
   - pipeline شماره `706` نشان داد variable سطح job مربوط به revocation وارد build stage داکر نشده بود؛ OTP، Notification و Gateway در restore timeout شدند. این mode اکنون صریحاً در build stage همه Dockerfileهای سرویس تنظیم شده و build واقعی OTP بدون cache روی میزبان Runner، graph مربوط به API را در ۶٫۴۹ ثانیه restore کرد. همین pipeline ثابت کرد layerها و manifest سپیدار قبلاً موفق منتشر شده بودند و retry مربوط به tag immutable نسخه `1.0.31` از Nexus پاسخ 400 می‌گرفت؛ pushهای بک‌اند اکنون محتوای موجود یکسان را verify و فقط immutable conflict واقعی را رد می‌کنند.
-  - pipeline شماره `712` هر ۱۲ image را موفق build کرد، اما همه deployهای دستی fail شدند؛ Docker 29 روی `srv-nikplus-155` از containerd image store استفاده می‌کرد و با وجود metadata مربوط به insecure registry در Engine، برای registry خصوصی `10.78.0.2:8082` به‌اشتباه HTTPS را اجبار می‌کرد. اکنون گروه operator مجاز Docker به socket مربوط به containerd دسترسی دارد و همه deployها قبل از اجرای Compose با local image، pull احرازشده plain-HTTP را با namespace کامل `corevia` انجام می‌دهند. pull دقیق image نسخه `1.0.32` سپیدار از compose روی میزبان مقصد پاس شد.
+  - pipeline شماره `712` هر ۱۲ image را موفق build کرد، اما همه deployهای دستی fail شدند؛ Docker 29 روی `srv-nikplus-155` از containerd image store استفاده می‌کرد و با وجود metadata مربوط به insecure registry در Engine، برای registry خصوصی `192.0.2.2:8082` به‌اشتباه HTTPS را اجبار می‌کرد. اکنون گروه operator مجاز Docker به socket مربوط به containerd دسترسی دارد و همه deployها قبل از اجرای Compose با local image، pull احرازشده plain-HTTP را با namespace کامل `corevia` انجام می‌دهند. pull دقیق image نسخه `1.0.32` سپیدار از compose روی میزبان مقصد پاس شد.
   - `dotnet build shared/ConfigLoaderExtension/ConfigLoaderExtension.csproj /p:UseSharedCompilation=false /m:1` passed بدون warning.
   - `dotnet build OrderService/OrderService.Api/OrderService.Api.csproj /p:UseSharedCompilation=false /m:1` passed با 3 warning موجود.
   - `dotnet build PaymentService/PaymentService.Api/PaymentService.Api.csproj /p:UseSharedCompilation=false /m:1` passed با 1 warning موجود.

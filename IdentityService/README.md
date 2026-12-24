@@ -158,7 +158,7 @@ All routes are under `/v1/api/...` and use PascalCase segments after the prefix.
 
 ## MCP Surface (Corevia Standard Profile)
 
-The generic architecture, security, ToolSpec, transport, migration, compatibility, rollback, and acceptance rules are inherited from the [Corevia MCP Source Standard](https://gitlab.getcorevia.ir/corevia/standards/-/blob/main/docs/specs/mcp/README.md) and the [normative MCP contracts](https://gitlab.getcorevia.ir/corevia/standards/-/blob/main/docs/specs/mcp/contracts.md). IdentityService is the first service profile consuming that standard; it does not redefine the generic rules locally.
+The generic architecture, security, ToolSpec, transport, migration, compatibility, rollback, and acceptance rules are inherited from the [Corevia MCP Source Standard](https://gitlab.example.invalid/corevia/standards/-/blob/main/docs/specs/mcp/README.md) and the [normative MCP contracts](https://gitlab.example.invalid/corevia/standards/-/blob/main/docs/specs/mcp/contracts.md). IdentityService is the first service profile consuming that standard; it does not redefine the generic rules locally.
 
 Identity-specific source contract:
 
@@ -296,7 +296,7 @@ docker compose -f IdentityService/docker-compose.yml up --build
 For authenticated endpoints (Profile, Users, Roles, Permissions, Scopes, Clients, Sessions, Tenants), obtain an access token via `/v1/api/Identity/Verify` or `/token` (refresh grant) and pass it as:
 
 ```http
-Authorization: Bearer {accessToken}
+Authorization: Bearer <REDACTED_TOKEN>}
 ```
 
 ## Purpose

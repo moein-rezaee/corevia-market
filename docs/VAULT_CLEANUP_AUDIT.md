@@ -6,7 +6,7 @@
 **Owner:** Platform Engineering  
 **Status:** Active  
 **Version:** 1.0.1  
-**Vault Address:** http://87.107.8.155:8200
+**Vault Address:** http://198.51.100.155:8200
 
 ---
 

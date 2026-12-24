@@ -45,7 +45,7 @@ ICON_WARN="⚠️"
 # ─────────────────────────────────────────────────────────────────────────────
 # Default Settings
 # ─────────────────────────────────────────────────────────────────────────────
-DEFAULT_SERVER="87.107.8.155"
+DEFAULT_SERVER="198.51.100.155"
 DEFAULT_IDENTITY_PORT="5270"
 DEFAULT_MAX_VERIFY_ATTEMPTS="${VERIFY_USER_MAX_ATTEMPTS:-3}"
 DEFAULT_SSH_USER="${VERIFY_USER_SSH_USER:-leader}"
@@ -127,7 +127,7 @@ usage() {
     echo -e "${BOLD}Examples:${NC}"
     echo -e "  $0 09123456789"
     echo -e "  $0 09123456789 --json"
-    echo -e "  $0 09123456789 -s 192.168.1.100 -p 5270"
+    echo -e "  $0 09123456789 -s 192.0.2.100 -p 5270"
     echo ""
     echo -e "${BOLD}Dependencies:${NC}"
     echo -e "  This script uses otp-reader/read.sh to get OTP codes from Redis."

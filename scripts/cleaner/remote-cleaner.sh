@@ -9,7 +9,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 LOCAL_CLEANER_DIR="${SCRIPT_DIR}"
 
-DEFAULT_SERVER="${DEPLOY_SERVER:-87.107.8.155}"
+DEFAULT_SERVER="${DEPLOY_SERVER:-198.51.100.155}"
 DEFAULT_USER="${DEPLOY_USER:-ubuntu}"
 DEFAULT_KEY="${DEPLOY_SSH_KEY:-$HOME/.ssh/ar-online-shop-privatekey.pem}"
 DEFAULT_REMOTE_DIR="${REMOTE_CLEANER_DIR:-/home/ubuntu/workspace/services/scripts/cleaner}"

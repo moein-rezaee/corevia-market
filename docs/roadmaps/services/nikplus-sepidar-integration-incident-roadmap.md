@@ -15,7 +15,7 @@
 - Parent: [Market Roadmap Entrypoint](../roadmap.md)
 - Previous: [Market Module-First Communication Roadmap](./market-module-first-communication-roadmap.md)
 - Next: TBD
-- Depends On: [Corevia Standards](http://gitlab.getcorevia.ir/corevia/standards/-/blob/develop/README.md), [Market Module-First Communication Roadmap](./market-module-first-communication-roadmap.md)
+- Depends On: [Corevia Standards](http://gitlab.example.invalid/corevia/standards/-/blob/develop/README.md), [Market Module-First Communication Roadmap](./market-module-first-communication-roadmap.md)
 - Updates: CatalogService, InvoiceService, SepidarGateway, srv-nikplus-155 (Consul/Vault runtime)
 
 ## Follows
@@ -28,7 +28,7 @@ follows:
 ```
 
 ## Purpose
-Root-cause documentation for the ongoing production incident on the Nikplus server (`srv-nikplus-155` / `87.107.8.155`): the "failed to fetch products" error on Nikplus and the persistent crash loop of CatalogService and InvoiceService. This file preserves incident context so diagnosis and the fix plan do not have to be rebuilt from scratch if conversation context is lost.
+Root-cause documentation for the ongoing production incident on the Nikplus server (`srv-nikplus-155` / `198.51.100.155`): the "failed to fetch products" error on Nikplus and the persistent crash loop of CatalogService and InvoiceService. This file preserves incident context so diagnosis and the fix plan do not have to be rebuilt from scratch if conversation context is lost.
 
 ## Scope
 - Root-cause diagnosis of the product-fetch error and crash loop on `srv-nikplus-155`.
@@ -43,7 +43,7 @@ Out of scope:
 - Full Consul service-catalog registration for every service (separate, lower-priority Phase 6).
 
 ## Prerequisites
-- SSH access to `srv-nikplus-155` (`leader@87.107.8.155`, key `~/.ssh/corevia-srv-nikplus-155`) to verify evidence and later deploy.
+- SSH access to `srv-nikplus-155` (`leader@198.51.100.155`, key `~/.ssh/corevia-srv-nikplus-155`) to verify evidence and later deploy.
 - A new Sepidar device registration code from the user/business (for Phase 4, blocked until provided).
 - GitLab and Nexus access (Market platform) is available via SSH on the platform server; per `DEC-N006`, no raw credential is ever written into the repo/roadmap/evidence, only used transiently for git/docker operations.
 - `market/scripts/device-register/register.sh` was identified as the ready-made script for Phase 4 (device registration).
@@ -98,7 +98,7 @@ Collected on `srv-nikplus-155` on 2026-09-17:
    - Root in code (on `develop`): `InvoiceService/InvoiceService.Infrastructure/DependencyInjection.cs` — the call `services.AddInvoiceCT(configuration);` sat **outside** the provider-selection branch (line 71).
    - **Fix applied:** like CatalogService, moved `AddInvoiceCT` inside the `SepidarDB` branch. Local build succeeded.
 
-3. **401 from the real Sepidar server** — `sepidar-gateway` gets `401 Unauthorized` from the real Sepidar server (`178.131.66.32:7373`) on every `/v1/api/Items`, `/v1/api/PriceNoteItems`, etc. request.
+3. **401 from the real Sepidar server** — `sepidar-gateway` gets `401 Unauthorized` from the real Sepidar server (`198.51.100.32:7373`) on every `/v1/api/Items`, `/v1/api/PriceNoteItems`, etc. request.
    - Root in code: `SepidarGateway/SepidarGateway.Infrastructure/Handlers/SepidarHeadersHandler.cs` reads the `Authorization` header from a session **cached with a 365-day TTL** (`Sepidar:Session` in cache) and has **no retry-on-401 or automatic re-login logic**.
    - The only way to refresh the session is the manual `POST /gateway/v1/api/Devices/Register` endpoint (`SepidarGateway/SepidarGateway.Api/Endpoints/Device/RegisterDeviceEndpoints.cs`), which requires the SuperAdmin role and a valid Sepidar device serial.
    - The `LOGIN_USERNAME`/`LOGIN_PASSWORD` values used for this re-login must resolve from Vault (`nikplus/online-shop/prd/sepidar-gateway`); the local `.env` on the server intentionally leaves these blank (per `SepidarGateway/README.md:74`) expecting Vault to override them — this path needs to be re-verified before relying on it (Phase 2).
@@ -219,7 +219,7 @@ Tasks:
 - [x] Added response-body logging (0.4.10) so a real Sepidar rejection reason is visible instead of a bare status code.
 
 Acceptance:
-- [x] The handler detects 401, calls the real register/login endpoint, and retries -- confirmed via `docker logs sepidar-gateway` showing `HTTP POST http://178.131.66.32:7373/api/Devices/Register` actually being sent.
+- [x] The handler detects 401, calls the real register/login endpoint, and retries -- confirmed via `docker logs sepidar-gateway` showing `HTTP POST http://198.51.100.32:7373/api/Devices/Register` actually being sent.
 - [x] When Sepidar itself rejects the device, the original error is returned unchanged rather than looping or crashing -- confirmed (see Phase 4 evidence for the exact rejection).
 
 Verification:
@@ -229,7 +229,7 @@ Verification:
 Evidence:
 - Self-heal behavior log after deploy.
 - If the automatic re-login itself fails (Sepidar rejects the existing serial, e.g. with a `412` device-mismatch response), self-heal cannot recover it; that is exactly the case Phase 4 exists for, and the user has asked to be notified specifically when a `412` device-mismatch error is observed.
-- **2026-09-17, post-deploy finding:** after deploying self-heal, the repeated fast `401` responses stopped; downstream calls now hang and time out (`499`/`502`) instead. Direct connectivity test from `srv-nikplus-155` to the real Sepidar ERP host (`178.131.66.32:7373`, both a plain `GET /api/General/GenerationVersion` and from inside the `sepidar-gateway` container) returned `status:000` after a full 10-15s timeout -- i.e. **the real Sepidar ERP server is currently unreachable from the network**, not returning 401/412. This is an external network/server-availability condition, not something a source-driven code change can fix. Self-heal cannot be fully verified until that host is reachable again. Not the `412` device-mismatch case the user asked to be notified about -- this is a lower-level "can't connect at all" condition.
+- **2026-09-17, post-deploy finding:** after deploying self-heal, the repeated fast `401` responses stopped; downstream calls now hang and time out (`499`/`502`) instead. Direct connectivity test from `srv-nikplus-155` to the real Sepidar ERP host (`198.51.100.32:7373`, both a plain `GET /api/General/GenerationVersion` and from inside the `sepidar-gateway` container) returned `status:000` after a full 10-15s timeout -- i.e. **the real Sepidar ERP server is currently unreachable from the network**, not returning 401/412. This is an external network/server-availability condition, not something a source-driven code change can fix. Self-heal cannot be fully verified until that host is reachable again. Not the `412` device-mismatch case the user asked to be notified about -- this is a lower-level "can't connect at all" condition.
 
 ### Phase 4 - Manual Device Re-Registration
 Status: Done
@@ -255,7 +255,7 @@ Verification:
 
 Evidence:
 - Successful register endpoint output (no raw secret recorded in this roadmap; token/serial omitted here, present only in the operator's own terminal history).
-- **2026-09-17, confirmed blocked:** once the real Sepidar ERP host (`178.131.66.32:7373`) became reachable again and Phase 3's self-heal bug was fixed so `RegisterDeviceAndLoginAsync` actually runs on a `401`, the real register call for the previously-configured device serial (`10003594`) was rejected by Sepidar with HTTP `400` and body `{"Type":0,"Message":"عدم تطابق دستگاه"}` ("device mismatch") -- exactly the condition the user asked to be notified about.
+- **2026-09-17, confirmed blocked:** once the real Sepidar ERP host (`198.51.100.32:7373`) became reachable again and Phase 3's self-heal bug was fixed so `RegisterDeviceAndLoginAsync` actually runs on a `401`, the real register call for the previously-configured device serial (`10003594`) was rejected by Sepidar with HTTP `400` and body `{"Type":0,"Message":"عدم تطابق دستگاه"}` ("device mismatch") -- exactly the condition the user asked to be notified about.
 - **2026-09-17, resolved:** the user supplied a new device serial (`10006777`) and SuperAdmin phone (`09150501658`). After fixing the `verify.sh`/`otp-reader` SSH-forwarding bug above, `device-register/register.sh` completed a real registration and CatalogService's live product endpoint immediately started returning `200` with real data -- the original incident's user-facing symptom ("مشکلی در دریافت لیست محصولات پیش‌آمد") is resolved.
 
 ### Phase 5 - Build and Deploy CatalogService/InvoiceService
@@ -269,7 +269,7 @@ Deliverables:
 - Successful deploy on srv-nikplus-155.
 
 Blocker note (2026-09-17):
-- Nexus (`nexus.getcorevia.ir:8083`) is unreachable from the local agent machine (`TLS handshake timeout`). From `srv-nikplus-155` itself, both the hostname `nexus.getcorevia.ir` (resolves to `10.78.0.1`) and `10.78.0.2` also timed out — the Netbird/DNS path for that hostname is currently broken on this server (even though `netbird status` reports Connected). Fix: the real Nexus is the local container on the same server (`docker port nexus` shows ports 8081-8084 published on `0.0.0.0`); using `localhost:8083` (docker registry) and `localhost:8081` (NuGet feed) instead of the DNS hostname, connection and `docker login` **succeeded**.
+- Nexus (`nexus.example.invalid:8083`) is unreachable from the local agent machine (`TLS handshake timeout`). From `srv-nikplus-155` itself, both the hostname `nexus.example.invalid` (resolves to `192.0.2.1`) and `192.0.2.2` also timed out — the Netbird/DNS path for that hostname is currently broken on this server (even though `netbird status` reports Connected). Fix: the real Nexus is the local container on the same server (`docker port nexus` shows ports 8081-8084 published on `0.0.0.0`); using `localhost:8083` (docker registry) and `localhost:8081` (NuGet feed) instead of the DNS hostname, connection and `docker login` **succeeded**.
 - Source (with the fix) was rsynced to `/home/leader/workspace/build/market-fix-ct-gating` on the server (no GitLab credential needed) and the fix was verified in the transferred copy.
 - `docker build` with `DOCKER_BUILDKIT=1` failed on this server: the `docker buildx` plugin is not installed (`docker: unknown command: docker buildx`), and the service Dockerfiles use `--mount=type=secret`, which requires BuildKit/buildx. Installing the plugin needs `sudo apt-get install docker-buildx-plugin` (or equivalent), and `sudo` on this server requires a password (`sudo -n` failed) — did not install a system package on the production server without explicit user approval.
 - Passing the GitLab token via **stdin** instead of embedding it in the command text worked for `docker login`/generating the nuget config; the same pattern (not a URL containing the token) should be tried for GitLab push.
@@ -279,7 +279,7 @@ Blocker note (2026-09-17):
 Steps taken:
 1. Bumped `<Version>` in `CatalogService.Api.csproj` (1.2.38) and `InvoiceService.Api.csproj` (1.0.111) to match the earlier changes (this is the value CI actually uses to tag images and sync the server's `.env`, not just the local `.env`).
 2. Pushed branch `fix/catalog-invoice-ct-provider-gating` to GitLab using a temporary credential helper (cleared immediately after push; the token was never written into a command/URL).
-3. Opened Merge Request **[!177](https://gitlab.getcorevia.ir/corevia/market/-/merge_requests/177)** (`fix/catalog-invoice-ct-provider-gating` → `develop`) via the GitLab API. Status: `mergeable`, no conflicts.
+3. Opened Merge Request **[!177](https://gitlab.example.invalid/corevia/market/-/merge_requests/177)** (`fix/catalog-invoice-ct-provider-gating` → `develop`) via the GitLab API. Status: `mergeable`, no conflicts.
 4. An attempt to auto-merge this MR was blocked by the agent's own safety classifier as "Merge Without Review" — a correct guardrail: merging my own MR without human review should not happen automatically, since it immediately triggers the real build+push+deploy pipeline against production.
 
 **Only remaining step (needs the user, not a server command):** merge MR !177 on GitLab (via the UI, or with explicit re-confirmation). Once merged, the CI pipeline itself handles build, push to Nexus, deploy-file sync, and `docker compose up -d` + health check for both services — no further manual server commands needed.
@@ -494,11 +494,11 @@ Outcome:
 
 Deliverables:
 - `IdentityService/IdentityService.Api/Dockerfile`: added the missing early `COPY` for `IdentityService.Infrastructure.SqlServer.csproj`; added `--mount=type=secret` + `--configfile` to the final `dotnet publish` step.
-- `.gitlab-ci.yml`: `NUGET_SOURCE` changed from the public `nexus.getcorevia.ir` hostname to the platform host's private IP (`10.78.0.2`) -- a real, worthwhile improvement (avoids an unnecessary VPN-bastion hairpin round-trip for every restore) but, on its own, did **not** fix this specific failure; see the misdiagnosis note below.
+- `.gitlab-ci.yml`: `NUGET_SOURCE` changed from the public `nexus.example.invalid` hostname to the platform host's private IP (`192.0.2.2`) -- a real, worthwhile improvement (avoids an unnecessary VPN-bastion hairpin round-trip for every restore) but, on its own, did **not** fix this specific failure; see the misdiagnosis note below.
 
 Tasks:
 - [x] Observed a persistent `NU1301`/401 restoring `Microsoft.EntityFrameworkCore.SqlServer` specifically, across five separate build attempts (targeted MR pipelines and full mass-rebuild pipelines alike), with admin-verified Nexus credentials that worked instantly and reliably when tested directly (`dotnet restore` from a local machine with the exact same generated `nuget.config` succeeded in 161ms).
-- [x] **First hypothesis (partially wrong, but a real improvement kept anyway):** suspected a VPN hairpin-NAT round-trip, since Nexus's container genuinely runs on the same host (`platform-01`, `10.78.0.2`) as the only active `docker`-tagged GitLab runner, confirmed via the source-bridge's read-only `host-ssh.preflight` diagnostic (`bridge/values/hosts/platform-01-nexus-diagnostic-preflight.yaml`) against `bridge/values/vpn/platform-01-nexus-go-egress-route.yaml`'s routing table. Changed `NUGET_SOURCE` to route around the hairpin. This did not fix the actual failure (the same 401 recurred on the very next attempt with the new URL), but is still a legitimate latency/reliability improvement worth keeping.
+- [x] **First hypothesis (partially wrong, but a real improvement kept anyway):** suspected a VPN hairpin-NAT round-trip, since Nexus's container genuinely runs on the same host (`platform-01`, `192.0.2.2`) as the only active `docker`-tagged GitLab runner, confirmed via the source-bridge's read-only `host-ssh.preflight` diagnostic (`bridge/values/hosts/platform-01-nexus-diagnostic-preflight.yaml`) against `bridge/values/vpn/platform-01-nexus-go-egress-route.yaml`'s routing table. Changed `NUGET_SOURCE` to route around the hairpin. This did not fix the actual failure (the same 401 recurred on the very next attempt with the new URL), but is still a legitimate latency/reliability improvement worth keeping.
 - [x] **Real root cause, found by reading the Dockerfile directly:** the early `COPY` layer (used so the cache-friendly first `dotnet restore` step doesn't get invalidated by source changes) copies every `IdentityService.*` project's `.csproj` file **except** `IdentityService.Infrastructure.SqlServer.csproj`. Since that file didn't exist yet at that point in the build, the first (correctly-authenticated, `--configfile /run/secrets/nuget_config`) restore never saw its `ProjectReference` and never fetched `Microsoft.EntityFrameworkCore.SqlServer`. The later `RUN dotnet publish` step (after `COPY . .`, which does bring the full tree) then discovers this project reference for the first time and must restore that one package live -- but that `RUN` line never passed `--configfile` at all, so it silently used the plain, credential-less `NuGet.config`, producing a reproducible 401 for exactly that one package, on every single attempt, regardless of which URL `NUGET_SOURCE` pointed at.
 - [x] Fixed both: added the missing `COPY` line, and added `--mount=type=secret` + `--configfile` to the publish step.
 - [x] Verified: `build:identity-service` succeeded on the next pipeline run (merge commit `dd39e102`); `deploy:identity-service` was triggered manually and succeeded; `GET /health` on `srv-nikplus-155:5270` returns `200`.
@@ -509,7 +509,7 @@ Acceptance:
 
 Verification:
 - Pipeline for merge commit `dd39e102`: `build:identity-service` -> success, `deploy:identity-service` -> success.
-- `curl http://87.107.8.155:5270/health` -> `200 {"status":"healthy",...}`.
+- `curl http://198.51.100.155:5270/health` -> `200 {"status":"healthy",...}`.
 
 Evidence:
 - `IdentityService/docs/specs/changelog.md`/`.fa.md` `0.11.6` entry (real fix); `0.6.43` entry in the global `docs/specs/changelog.md` (the `NUGET_SOURCE` routing improvement).
@@ -557,7 +557,7 @@ Acceptance:
 
 Verification:
 - Pipeline 3559 on `develop` (merge commit `cad04b834bbb06e1b1b9d95b4cd73237be7f335d`): `build:identity-service` (24850) -> success; `deploy:identity-service` (24851) -> success.
-- `curl http://87.107.8.155:5270/health` -> `200 {"status":"healthy",...}`.
+- `curl http://198.51.100.155:5270/health` -> `200 {"status":"healthy",...}`.
 - Live login: `POST /v1/api/Identity/Send` -> `202`; OTP read from Redis; `POST /v1/api/Identity/Verify` -> `200` with `accessToken` present (JWT decodes to the correct `phone`/`scope` claims).
 
 Evidence:
@@ -630,12 +630,12 @@ Discovered while deploying Phase 15's payment-type filter fix: `CatalogService`'
 
 Root cause 1 -- an orphaned duplicate Nexus on `srv-nikplus-155`:
 - A second, unrelated `nexus` container (`sonatype/nexus3:latest`, running since 2026-05-25) was still alive on `srv-nikplus-155` itself, bound to the same ports (8081-8084) as the real registry. Its data directory (`/home/leader/workspace/infrastructure/nexus`) had grown to **86G** -- almost the entire reason the server's 143G disk was at 88% with only 17G free.
-- Confirmed orphaned, not live: `nexus.getcorevia.ir` resolves to `10.78.0.1` (the platform server), not to `srv-nikplus-155`; there is no `/etc/hosts` override on `srv-nikplus-155` redirecting it locally; and this local instance's own `request.log` showed no traffic during the investigation window other than the investigating agent's own diagnostic `curl` calls. The repo's own `scripts/docker-deploy/README.md` changelog independently confirms the history: `DEPLOY_REGISTRY` used to default to `87.107.8.155:8082` (i.e. this server) before a 2026-05-01 migration moved the active registry to `nexus.getcorevia.ir`; this container is that migration's un-decommissioned leftover.
+- Confirmed orphaned, not live: `nexus.example.invalid` resolves to `192.0.2.1` (the platform server), not to `srv-nikplus-155`; there is no `/etc/hosts` override on `srv-nikplus-155` redirecting it locally; and this local instance's own `request.log` showed no traffic during the investigation window other than the investigating agent's own diagnostic `curl` calls. The repo's own `scripts/docker-deploy/README.md` changelog independently confirms the history: `DEPLOY_REGISTRY` used to default to `198.51.100.155:8082` (i.e. this server) before a 2026-05-01 migration moved the active registry to `nexus.example.invalid`; this container is that migration's un-decommissioned leftover.
 - Also found on `srv-nikplus-155`, all similarly orphaned: a `gitlab` data directory (3.5G, no running container -- GitLab was never brought up as a container there, just left mid-setup) and a running-but-redundant `portainer` container, plus several small (<1GB total combined) unused, not-running service data directories (`mongodb`, `rocketchat`, `sqlserver`, `jitsi`, `ollama`, `openwebui`, `docs-site`, `gitlab-runner`).
 - User confirmed the intended architecture (`DEC-N014`): `srv-nikplus-155` should run only the nikplus application services plus the infra they directly need (Vault, Consul); Nexus/GitLab/Portainer/CI-runner belong exclusively on the dedicated platform server. Vault and Consul on `srv-nikplus-155` were explicitly called out as must-not-touch.
 - Fix: stopped and removed the orphaned `nexus` and `portainer` containers; deleted their data and all the unused directories listed above (all confirmed to have zero running containers, verified via `docker ps -a` before any deletion). All currently-serving production containers (nik-plus, catalog-service, customer-service, identity-service, order-service, invoice-service, sepidar-gateway, gateway, otp-service, payment-service, corevia-payment(+postgres), minio, rabbitmq, redis, postgres, nginx, corevia-web, rustdesk, consul, vault) were left completely untouched and remained `healthy` throughout. `srv-nikplus-155` disk usage: 88% (17G free) -> 19% (111G free).
 
-Root cause 2 -- a second, independent incident found mid-investigation: the platform server itself (`10.78.0.2`, hostname `platform-01`) was at **100% disk (242G/242G, 0 bytes free)**. This made GitLab return `500` on every authenticated request (REST API and git-over-HTTP alike; unauthenticated routes like `/api/v4/version` still returned a clean `401`), which fully blocked merging/deploying for a period. Confirmed unrelated to the `srv-nikplus-155` work above (different host, no plausible mechanism connects them) -- purely coincidental timing.
+Root cause 2 -- a second, independent incident found mid-investigation: the platform server itself (`192.0.2.2`, hostname `platform-01`) was at **100% disk (242G/242G, 0 bytes free)**. This made GitLab return `500` on every authenticated request (REST API and git-over-HTTP alike; unauthenticated routes like `/api/v4/version` still returned a clean `401`), which fully blocked merging/deploying for a period. Confirmed unrelated to the `srv-nikplus-155` work above (different host, no plausible mechanism connects them) -- purely coincidental timing.
 - Breakdown: `/srv/platform/nexus` -- the real, actively-used registry -- had legitimately grown to **139G** (not itself the emergency; it is live data, not orphaned, and was not deleted). The acute, fixable problem was the same host's Docker engine holding **~42G of safely-reclaimable, unused data**: ~20G of build cache, ~3.7G of stopped containers, and a smaller amount of dangling images -- none of it active or tagged-in-use.
 - Fix (all non-destructive to active data, run only after explicit user confirmation given this is shared/critical infra): `docker builder prune -f` (freed 20.19GB), `docker container prune -f` (freed 3.665GB, stopped containers only), `docker image prune -f` (freed 80.25MB, dangling only, no `-a`). Disk: 100% (0 free) -> 90% (26G free).
 - The disk-full event had also silently wedged the real Nexus: it kept running but stopped responding to any HTTP request (connection refused) and had zero log output for the prior 30 minutes -- almost certainly stuck on a failed write once the disk hit ENOSPC. A container restart (safe: Nexus uses a bind-mounted data directory, not a named Docker volume, so nothing was at risk) brought it back to a verified-healthy state (`GET /service/rest/v1/status` -> `200`) after an 84-second startup.
@@ -651,7 +651,7 @@ Tasks:
 - [x] Root-caused the `srv-nikplus-155` deploy failures to an orphaned duplicate Nexus instance (86G) plus other unused leftover service directories.
 - [x] Confirmed orphaned status via DNS resolution, `request.log` traffic analysis, and repo changelog history before deleting anything.
 - [x] Removed the orphaned `nexus`/`portainer` containers and all confirmed-unused data directories on `srv-nikplus-155`, protecting every live production service, Vault, and Consul.
-- [x] Discovered and root-caused the independent platform-server (`10.78.0.2`) 100%-disk-full incident that was blocking all GitLab authenticated operations.
+- [x] Discovered and root-caused the independent platform-server (`192.0.2.2`) 100%-disk-full incident that was blocking all GitLab authenticated operations.
 - [x] Freed ~24G on the platform server via safe, non-destructive `docker builder/container/image prune`, with explicit user confirmation given the shared/critical nature of that host.
 - [x] Restarted the wedged real Nexus instance on the platform server; verified healthy.
 - [x] Retried and completed `CatalogService`'s build/deploy (Phase 15 payment-type filter) once infra was healthy.
@@ -662,15 +662,15 @@ Tasks:
 
 Acceptance:
 - [x] `srv-nikplus-155` disk usage returns to a healthy range (<50%) with only intended production services and their directly-needed infra present.
-- [x] Platform server (`10.78.0.2`) disk usage returns to a healthy range (<95%) and GitLab serves authenticated requests again.
+- [x] Platform server (`192.0.2.2`) disk usage returns to a healthy range (<95%) and GitLab serves authenticated requests again.
 - [x] All previously-healthy production containers on both servers remain healthy and untouched throughout.
 - [x] `CatalogService` and `nikplus-ui` deploys blocked by this incident complete successfully once infra is healthy.
 - [ ] Real (non-dry-run) raw-artifact retention cleanup executed against the platform Nexus, pending user-confirmed `--keep` count.
 
 Verification:
 - `srv-nikplus-155`: `df -h /` before/after -- `143G 120G 17G 88% /` -> `143G 26G 111G 19% /`. `docker ps` confirms all production containers remained `Up ... (healthy)` throughout.
-- Platform server: `df -h /` before/after -- `242G 242G 0 100% /` -> `242G 216G 26G 90% /`. `git ls-remote origin HEAD` against `gitlab.getcorevia.ir` failed with `500` before the fix and succeeded immediately after. Nexus: `GET http://10.78.0.2:8081/service/rest/v1/status` -> `200` after restart.
-- `CatalogService`: pipeline jobs 24907/24908/24909 failed with disk-related errors during this incident; job 24910 (`build:catalog-service`) succeeded once infra was healthy; job 24904 (`deploy:catalog-service`) succeeded on manual trigger. Live: `catalog-service:1.2.40` container `Up ... (healthy)` on `srv-nikplus-155`; `GET http://87.107.8.155:5280/v1/api/SaleType` returns the three real registered sale types (`فروش نقدی`, `فروش 1 ماهه`, `فروش 2 ماهه`) anonymously.
+- Platform server: `df -h /` before/after -- `242G 242G 0 100% /` -> `242G 216G 26G 90% /`. `git ls-remote origin HEAD` against `gitlab.example.invalid` failed with `500` before the fix and succeeded immediately after. Nexus: `GET http://192.0.2.2:8081/service/rest/v1/status` -> `200` after restart.
+- `CatalogService`: pipeline jobs 24907/24908/24909 failed with disk-related errors during this incident; job 24910 (`build:catalog-service`) succeeded once infra was healthy; job 24904 (`deploy:catalog-service`) succeeded on manual trigger. Live: `catalog-service:1.2.40` container `Up ... (healthy)` on `srv-nikplus-155`; `GET http://198.51.100.155:5280/v1/api/SaleType` returns the three real registered sale types (`فروش نقدی`, `فروش 1 ماهه`, `فروش 2 ماهه`) anonymously.
 
 Evidence:
 - `market/scripts/nexus-raw-retention/nexus-raw-retention.sh` (new tool).

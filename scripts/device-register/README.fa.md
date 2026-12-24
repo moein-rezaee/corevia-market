@@ -34,7 +34,7 @@
 ./register.sh ABC123456 -P 09123456789
 ```
 
-این دستور به `87.107.8.155:5090` متصل می‌شود، از طریق `verify-user` یک JWT می‌گیرد و شماره‌سریال را برای Sepidar Gateway ارسال می‌کند.
+این دستور به `198.51.100.155:5090` متصل می‌شود، از طریق `verify-user` یک JWT می‌گیرد و شماره‌سریال را برای Sepidar Gateway ارسال می‌کند.
 
 > حساب احراز هویت باید نقش **SuperAdmin** داشته باشد.
 
@@ -88,7 +88,7 @@ chmod +x register.sh
 | `-t, --token <jwt>` | JWT دسترسی کاربر SuperAdmin | - |
 | `-P, --phone <phone>` | شماره‌تلفنی که `verify-user` استفاده می‌کند | `09150501658` |
 | `-f, --token-file <path>` | فایل JSON شامل `accessToken` | - |
-| `-s, --server <address>` | آدرس سرور Sepidar | `87.107.8.155` |
+| `-s, --server <address>` | آدرس سرور Sepidar | `198.51.100.155` |
 | `-p, --port <port>` | پورت Sepidar Gateway | `5090` |
 | `-u, --ssh-user <user>` | کاربر SSH برای اجرای remote | `leader` |
 | `-i, --identity-file <path>` | مسیر کلید خصوصی SSH | `$HOME/.ssh/ar-online-shop-privatekey.pem` |
@@ -116,7 +116,7 @@ chmod +x register.sh
 ./register.sh ABC123456 -P 09123456789 --force
 
 # استفاده از سرور و پورت سفارشی
-./register.sh ABC123456 -P 09123456789 -s 192.168.1.100 -p 5090
+./register.sh ABC123456 -P 09123456789 -s 192.0.2.100 -p 5090
 ```
 
 ## روند اجرا
@@ -186,7 +186,7 @@ bash -n register.sh
 ## Change Log
 
 - 2026-05-01: idempotency در `register.sh` اصلاح شد؛ پاسخ موفق در حالت معمولی و `--json` cache می‌شود و پاسخ upstream با کد `10008101` به‌عنوان موفقیت cache‌شده مدیریت می‌شود.
-- 2026-04-29: هاست پیش‌فرض Sepidar Gateway به `87.107.8.155` تغییر کرد تا ثبت دیوایس به سرور runtime زنده متصل شود.
+- 2026-04-29: هاست پیش‌فرض Sepidar Gateway به `198.51.100.155` تغییر کرد تا ثبت دیوایس به سرور runtime زنده متصل شود.
 - 2026-02-17: بخش‌های استاندارد با اتوماسیون حاکمیت مستندات یکسان‌سازی شدند.
 
 ## Ownership

@@ -39,7 +39,7 @@
   - Service version and main env version increased from `0.1.18` to `0.1.23`.
 
 - Aligned DidarSyncService Docker packaging with the repository Nexus pattern:
-  - Changed Docker build and runtime base images to `${DOCKER_REGISTRY}/dotnet/*:9.0` with the default internal Nexus registry `87.107.8.155:8084`.
+  - Changed Docker build and runtime base images to `${DOCKER_REGISTRY}/dotnet/*:9.0` with the default internal Nexus registry `198.51.100.155:8084`.
   - Restores now copy `NuGet.config` first, update `NexusHosted` from the `NUGET_SOURCE` build arg, and run restore with `--configfile ./NuGet.config`.
   - Added Docker Compose build args for `DOCKER_REGISTRY` and `NUGET_SOURCE`.
   - Aligned container runtime port, exposed port, compose port mapping, and healthcheck to `5276`.

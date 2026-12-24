@@ -8,7 +8,7 @@
 #  برای پیدا کردن محصولاتی که هم در ووکامرس و هم در سپیدار وجود دارند
 #
 #  Usage: ./list.sh [options]
-#    -s, --server      Server IP (default: 87.107.8.155)
+#    -s, --server      Server IP (default: 198.51.100.155)
 #    -p, --port        CatalogService port (default: 5267)
 #    -n, --page-size   Number of products per page (default: 20)
 #    -q, --query       Search by title
@@ -42,7 +42,7 @@ ICON_LIST="📋"
 # ─────────────────────────────────────────────────────────────────────────────
 # Default Settings
 # ─────────────────────────────────────────────────────────────────────────────
-DEFAULT_SERVER="87.107.8.155"
+DEFAULT_SERVER="198.51.100.155"
 DEFAULT_CATALOG_PORT="5267"
 PAGE_SIZE=20
 PAGE_NUMBER=1

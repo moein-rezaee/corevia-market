@@ -31,8 +31,8 @@
 
 | متغیر                | توضیح                                     | پیش‌فرض                       |
 | -------------------- | ----------------------------------------- | ----------------------------- |
-| `NEXUS_BASE_URL`     | آدرس پایه Nexus (API/UI)                  | `http://nexus.getcorevia.ir:8081` |
-| `NEXUS_REGISTRY_URL` | آدرس رجیستری Docker در Nexus              | `http://nexus.getcorevia.ir:8083`    |
+| `NEXUS_BASE_URL`     | آدرس پایه Nexus (API/UI)                  | `http://nexus.example.invalid:8081` |
+| `NEXUS_REGISTRY_URL` | آدرس رجیستری Docker در Nexus              | `http://nexus.example.invalid:8083`    |
 | `NEXUS_REPOSITORY`   | نام ریپازیتوری در Nexus (اطلاعاتی)        | `docker-hosted`               |
 | `KEEP_COUNT`         | تعداد نسخه‌های آخر که باید نگه داشته شوند | `2`                           |
 | `IMAGES_CSV`         | لیست ایمیج‌ها به‌صورت comma-separated     | لیست داخلی سرویس‌ها           |
@@ -41,8 +41,8 @@
 
 | متغیر | توضیح | پیش‌فرض |
 |---|---|---|
-| `NEXUS_BASE_URL` | آدرس پایه Nexus (API/UI) | `http://nexus.getcorevia.ir:8081` |
-| `NEXUS_REGISTRY_URL` | آدرس رجیستری Docker در Nexus | `http://nexus.getcorevia.ir:8083` |
+| `NEXUS_BASE_URL` | آدرس پایه Nexus (API/UI) | `http://nexus.example.invalid:8081` |
+| `NEXUS_REGISTRY_URL` | آدرس رجیستری Docker در Nexus | `http://nexus.example.invalid:8083` |
 | `NEXUS_REPOSITORY` | نام ریپازیتوری در Nexus (اطلاعاتی) | `docker-hosted` |
 | `KEEP_COUNT` | تعداد نسخه‌های آخر که باید نگه داشته شوند | `2` |
 | `IMAGES_CSV` | لیست ایمیج‌ها به‌صورت comma-separated | لیست داخلی سرویس‌ها |

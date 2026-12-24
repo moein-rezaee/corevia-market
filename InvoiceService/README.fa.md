@@ -142,7 +142,7 @@ REDIS_PORT=6379
 CACHE_ENCRYPTION_KEY=your-encryption-key
 IDENTITY_BASE_URL=http://identity-service:5270
 SERVICE_AUTH_CLIENT_ID=invoice-service
-SERVICE_AUTH_CLIENT_SECRET=your-service-secret
+SERVICE_AUTH_CLIENT_SECRET=<REDACTED_SECRET>
 POS_BASE_URL=http://localhost:5273
 INVOICE_BASE_URL=http://invoice-service:5272
 \`\`\`

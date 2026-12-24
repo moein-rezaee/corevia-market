@@ -94,10 +94,10 @@ All scripts SHOULD support these common flags:
 Default server configuration (can be overridden):
 
 ```bash
-SERVER="${SERVER:-87.107.8.155}"
+SERVER="${SERVER:-198.51.100.155}"
 SSH_USER="${SSH_USER:-ubuntu}"
 SSH_KEY="${SSH_KEY:-~/.ssh/ar-online-shop-privatekey.pem}"
-REGISTRY="${REGISTRY:-nexus.getcorevia.ir:8083}"
+REGISTRY="${REGISTRY:-nexus.example.invalid:8083}"
 
 # Service ports
 IDENTITY_PORT="5270"
@@ -279,7 +279,7 @@ set -e
 set -o pipefail
 
 # Configuration defaults
-SERVER="${SERVER:-87.107.8.155}"
+SERVER="${SERVER:-198.51.100.155}"
 VERBOSE=false
 
 # Colors and emojis

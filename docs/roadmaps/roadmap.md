@@ -10,13 +10,13 @@
 - Parent: none
 - Previous: none
 - Next: [Market Payment/Profile Delivery Roadmap](./services/market-payment-profile-delivery-roadmap.md)
-- Depends On: [Corevia Standards](http://gitlab.getcorevia.ir/corevia/standards/-/blob/develop/README.md)
+- Depends On: [Corevia Standards](http://gitlab.example.invalid/corevia/standards/-/blob/develop/README.md)
 - Updates: roadmap discovery
 
 ## Purpose
 This is a thin entrypoint for the standards validator. Payment, profile, and signup execution details live in the child roadmap.
 
-**Note:** The Payment application's source code and service-level documentation moved to the independent [`corevia-payment`](https://gitlab.getcorevia.ir/corevia/payment) repository (per DEC-018, [decision log](../decisions/payment-service-repo-migration-decision-log.md)). `corevia-market` still deploys and operates its own (nikplus) instance of the service — its own database, config, and Consul/Vault namespace are unaffected — but the CI now pulls a pre-built image from `corevia-payment` instead of building from local source. Only deploy-time config (`PaymentService/{.env,appsettings.json,docker-compose.yml,ocelot.payment.json}`) remains in this repo.
+**Note:** The Payment application's source code and service-level documentation moved to the independent [`corevia-payment`](https://gitlab.example.invalid/corevia/payment) repository (per DEC-018, [decision log](../decisions/payment-service-repo-migration-decision-log.md)). `corevia-market` still deploys and operates its own (nikplus) instance of the service — its own database, config, and Consul/Vault namespace are unaffected — but the CI now pulls a pre-built image from `corevia-payment` instead of building from local source. Only deploy-time config (`PaymentService/{.env,appsettings.json,docker-compose.yml,ocelot.payment.json}`) remains in this repo.
 
 ## Scope
 - Link to active Market roadmaps.

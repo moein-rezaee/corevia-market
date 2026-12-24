@@ -31,8 +31,8 @@ The script supports both flags and environment variables.
 
 | Variable             | Description                                | Default                       |
 | -------------------- | ------------------------------------------ | ----------------------------- |
-| `NEXUS_BASE_URL`     | Nexus API/UI base URL                      | `http://nexus.getcorevia.ir:8081` |
-| `NEXUS_REGISTRY_URL` | Nexus Docker registry URL                  | `http://nexus.getcorevia.ir:8083`    |
+| `NEXUS_BASE_URL`     | Nexus API/UI base URL                      | `http://nexus.example.invalid:8081` |
+| `NEXUS_REGISTRY_URL` | Nexus Docker registry URL                  | `http://nexus.example.invalid:8083`    |
 | `NEXUS_REPOSITORY`   | Nexus repository name (metadata)           | `docker-hosted`               |
 | `KEEP_COUNT`         | Number of latest semantic versions to keep | `2`                           |
 | `IMAGES_CSV`         | Comma-separated image names                | internal services list        |
@@ -41,8 +41,8 @@ The script supports both flags and environment variables.
 
 | Variable | Description | Default |
 |---|---|---|
-| `NEXUS_BASE_URL` | Nexus API/UI base URL | `http://nexus.getcorevia.ir:8081` |
-| `NEXUS_REGISTRY_URL` | Nexus Docker registry URL | `http://nexus.getcorevia.ir:8083` |
+| `NEXUS_BASE_URL` | Nexus API/UI base URL | `http://nexus.example.invalid:8081` |
+| `NEXUS_REGISTRY_URL` | Nexus Docker registry URL | `http://nexus.example.invalid:8083` |
 | `NEXUS_REPOSITORY` | Nexus repository name (metadata) | `docker-hosted` |
 | `KEEP_COUNT` | Number of latest semantic versions to keep | `2` |
 | `IMAGES_CSV` | Comma-separated image names | internal services list |

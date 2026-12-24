@@ -42,7 +42,7 @@
 
 ## 3.1 MCP Sibling Adapter Rules (Normative)
 
-The generic MCP rules are inherited from the pinned [Corevia MCP Source Standard](https://gitlab.getcorevia.ir/corevia/standards/-/blob/main/docs/specs/mcp/contracts.md) and its [source manifest schema](https://gitlab.getcorevia.ir/corevia/standards/-/blob/main/schemas/mcp/mcp-source-manifest.schema.yaml). The service-level lifecycle starts with `mcp-service.create-or-migrate`, which detects the source state and routes to exactly one governed child Pattern: `mcp-source.create-or-update`, `mcp-source.migrate-or-adopt`, followed by `mcp-contract.validate`. Its generated Skill is derived from the Pattern and must not be edited or maintained separately.
+The generic MCP rules are inherited from the pinned [Corevia MCP Source Standard](https://gitlab.example.invalid/corevia/standards/-/blob/main/docs/specs/mcp/contracts.md) and its [source manifest schema](https://gitlab.example.invalid/corevia/standards/-/blob/main/schemas/mcp/mcp-source-manifest.schema.yaml). The service-level lifecycle starts with `mcp-service.create-or-migrate`, which detects the source state and routes to exactly one governed child Pattern: `mcp-source.create-or-update`, `mcp-source.migrate-or-adopt`, followed by `mcp-contract.validate`. Its generated Skill is derived from the Pattern and must not be edited or maintained separately.
 
 IdentityService must not copy or weaken those generic invariants. The local service profile below is the only Identity-specific override:
 

@@ -54,7 +54,7 @@ chmod +x remote-cleaner.sh
 ## Run From Local (Execute On Server)
 
 ```bash
-# Default target: 87.107.8.155 (ubuntu)
+# Default target: 198.51.100.155 (ubuntu)
 ./remote-cleaner.sh status
 
 # Start periodic mode on server

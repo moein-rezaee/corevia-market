@@ -29,7 +29,7 @@ ICON_ERROR="❌"
 # ─────────────────────────────────────────────────────────────────────────────
 # Default Settings
 # ─────────────────────────────────────────────────────────────────────────────
-DEFAULT_SERVER="87.107.8.155"
+DEFAULT_SERVER="198.51.100.155"
 DEFAULT_SSH_USER="leader"
 DEFAULT_SSH_KEY="${DEPLOY_SSH_KEY:-$HOME/.ssh/ar-online-shop-privatekey.pem}"
 DEFAULT_SSH_PASSWORD="${OTP_READER_SSH_PASSWORD:-${SSH_PASSWORD:-}}"
@@ -61,7 +61,7 @@ usage() {
     echo -e "${BOLD}Examples:${NC}"
     echo -e "  $0 09123456789"
     echo -e "  $0 09123456789 --quiet"
-    echo -e "  $0 09123456789 -s 192.168.1.100"
+    echo -e "  $0 09123456789 -s 192.0.2.100"
     echo ""
 }
 

@@ -5,14 +5,14 @@
 ## Endpoint / Definition of Done
 - `corevia-sync` is a minimal hexagonal core. Every peer system (Catalog, Order, Invoice, WooCommerce, Didar, and later others) is a Kit plugin package with an explicit entity and direction (`Source` reads, `Destination` writes); a service installs only the plugins it uses.
 - The sync engine lives in `Corevia.Kit.Sync.Core`; the ports live in `Corevia.Kit.Sync.Abstractions`; state uses `Corevia.Kit.Cache`.
-- All technical-debt records of Sync are closed (Phase 7 is mandatory): [config key renames](http://gitlab.getcorevia.ir/corevia/corevia-sync/-/blob/develop/docs/decisions/config-key-renames.md), [Kit adoption debt](http://gitlab.getcorevia.ir/corevia/corevia-sync/-/blob/develop/docs/decisions/kit-adoption-debt.md), [dead code removal (stale keys)](http://gitlab.getcorevia.ir/corevia/corevia-sync/-/blob/develop/docs/decisions/dead-code-removal.md) and the [migration technical-debt register](./migration-technical-debt-register.md).
+- All technical-debt records of Sync are closed (Phase 7 is mandatory): [config key renames](http://gitlab.example.invalid/corevia/corevia-sync/-/blob/develop/docs/decisions/config-key-renames.md), [Kit adoption debt](http://gitlab.example.invalid/corevia/corevia-sync/-/blob/develop/docs/decisions/kit-adoption-debt.md), [dead code removal (stale keys)](http://gitlab.example.invalid/corevia/corevia-sync/-/blob/develop/docs/decisions/dead-code-removal.md) and the [migration technical-debt register](./migration-technical-debt-register.md).
 - Multi-tenancy is a separate season (Phase 8), planned after the debts are closed.
 
 ## Roadmap Links
 - Parent: [Market Roadmap Entrypoint](../roadmap.md)
 - Previous: [DotNetArch Adoption Roadmap](./dotnet-arch-adoption-roadmap.md)
 - Next: TBD
-- Depends On: [Corevia Standards](http://gitlab.getcorevia.ir/corevia/corevia-standards/-/blob/develop/README.md), [Corevia Bridge](http://gitlab.getcorevia.ir/corevia/corevia-bridge/-/blob/develop/README.md), Corevia Kit packages, DotNetArch, [Technical-debt register](./migration-technical-debt-register.md)
+- Depends On: [Corevia Standards](http://gitlab.example.invalid/corevia/corevia-standards/-/blob/develop/README.md), [Corevia Bridge](http://gitlab.example.invalid/corevia/corevia-bridge/-/blob/develop/README.md), Corevia Kit packages, DotNetArch, [Technical-debt register](./migration-technical-debt-register.md)
 - Updates: `corevia-sync`, `corevia-kit`
 
 ## Follows

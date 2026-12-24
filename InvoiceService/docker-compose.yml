@@ -1,12 +1,12 @@
 services:
   invoiceservice:
-    image: ${REGISTRY:-nexus.getcorevia.ir:8083}/invoice-service:${INVOICE_APP_VERSION:-1.0.33}
+    image: ${REGISTRY:-nexus.example.invalid:8083}/invoice-service:${INVOICE_APP_VERSION:-1.0.33}
     container_name: invoice-service
     build:
       context: ..
       dockerfile: InvoiceService/InvoiceService.Api/Dockerfile
       args:
-        DOCKER_REGISTRY: ${REGISTRY:-nexus.getcorevia.ir:8083}
+        DOCKER_REGISTRY: ${REGISTRY:-nexus.example.invalid:8083}
       secrets:
         - nuget_config
     env_file:

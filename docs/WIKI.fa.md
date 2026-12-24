@@ -79,13 +79,13 @@ Version: 1.1.0
 - [BasketService](../BasketService/README.fa.md)
 - [OrderService](../OrderService/README.fa.md)
 - [InvoiceService](../InvoiceService/README.fa.md)
-- [PaymentService (corevia-payment)](https://gitlab.getcorevia.ir/corevia/payment/-/blob/develop/README.fa.md)
+- [PaymentService (corevia-payment)](https://gitlab.example.invalid/corevia/payment/-/blob/develop/README.fa.md)
 - [Gateway](../Gateway/README.fa.md)
 - [SepidarGateway](../SepidarGateway/README.fa.md)
 
 ### اسپک‌ها
 - [اسپک‌های عمومی](./specs/README.fa.md)
-- [اسپک‌های Payment (corevia-payment)](https://gitlab.getcorevia.ir/corevia/payment/-/blob/develop/docs/specs/README.fa.md)
+- [اسپک‌های Payment (corevia-payment)](https://gitlab.example.invalid/corevia/payment/-/blob/develop/docs/specs/README.fa.md)
 - [اسپک‌های Order](../OrderService/docs/specs/README.fa.md)
 - [اسپک‌های Invoice](../InvoiceService/docs/specs/README.fa.md)
 - [اسپک‌های Identity](../IdentityService/docs/specs/README.fa.md)

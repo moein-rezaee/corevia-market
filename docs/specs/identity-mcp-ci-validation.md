@@ -19,9 +19,9 @@ This contract covers the targeted merge-request gate for the first real Identity
 
 ## Configuration
 
-The job uses `nexus.getcorevia.ir:8083/dotnet/sdk:9.0` and creates a job-local NuGet configuration through `.ci/create-nuget-config.sh`. It is triggered for the MCP runtime and its direct Application, infrastructure, shared bootstrap, solution, or CI contract changes.
+The job uses `nexus.example.invalid:8083/dotnet/sdk:9.0` and creates a job-local NuGet configuration through `.ci/create-nuget-config.sh`. It is triggered for the MCP runtime and its direct Application, infrastructure, shared bootstrap, solution, or CI contract changes.
 
-The companion Standard gate uses the versioned internal image `nexus.getcorevia.ir:8083/corevia/bootstrap-installer-ci:1.0.0`, which supplies Ruby, Git, CA certificates, and the .NET SDK. It does not depend on an unmirrored public `ruby:*` image or runtime APT/internet installation. The pinned Standards checkout uses the platform's internal GitLab HTTP route (`http://10.78.0.2:8088`) with the GitLab Job Token; the public GitLab hostname is not used by the Runner for this checkout.
+The companion Standard gate uses the versioned internal image `nexus.example.invalid:8083/corevia/bootstrap-installer-ci:1.0.0`, which supplies Ruby, Git, CA certificates, and the .NET SDK. It does not depend on an unmirrored public `ruby:*` image or runtime APT/internet installation. The pinned Standards checkout uses the platform's internal GitLab HTTP route (`http://192.0.2.2:8088`) with the GitLab Job Token; the public GitLab hostname is not used by the Runner for this checkout.
 
 ## Run / Usage
 
@@ -59,7 +59,7 @@ If the job cannot restore packages, verify Nexus runner connectivity and the job
 
  - 2026-08-29: Added the targeted Identity MCP runtime CI gate and its repository-level governance contract.
  - 2026-08-29: Switched the Standard validation job to the versioned internal Corevia CI image because the platform Registry does not publish the public `ruby:*` image path.
- - 2026-08-29: Switched the pinned Standards checkout to the platform's internal GitLab HTTP route (`10.78.0.2:8088`) with the GitLab Job Token because the Runner cannot use the public GitLab hostname for this checkout.
+ - 2026-08-29: Switched the pinned Standards checkout to the platform's internal GitLab HTTP route (`192.0.2.2:8088`) with the GitLab Job Token because the Runner cannot use the public GitLab hostname for this checkout.
  - 2026-08-29: Execute the Standards validator explicitly with Bash because its contract uses `pipefail` and is not POSIX `sh` compatible.
 
 Because the CI workflow is repository-level governance, this spec and the root `package.json` version are updated together with the workflow. The Identity runtime release version remains owned by the Identity project sources.

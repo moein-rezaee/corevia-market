@@ -7,7 +7,7 @@
 - Children:
   - [Market Payment/Profile Roadmap](./market-payment-profile-roadmap.md) — owns the payment business rule (checkout, wallet top-up, Invoice/Receipt ordering, SMS, payment-result UI).
   - [Payment Service Repo Migration and IranTarakonesh Provider Roadmap](./services/payment-service-repo-migration-roadmap.md) — owns the repo/infrastructure/CI-CD layer and the payment providers.
-- Depends On: [Corevia Standards](http://gitlab.getcorevia.ir/corevia/standards/-/blob/develop/README.md)
+- Depends On: [Corevia Standards](http://gitlab.example.invalid/corevia/standards/-/blob/develop/README.md)
 
 ## Endpoint / Definition of Done
 - Every change that reaches `PaymentService` through either child roadmap converges on one target state: an independent, multi-provider (Sep + IranTarakonesh) `PaymentService` that serves exactly the approved market business rule (owned by the Payment/Profile roadmap), with no behavioral divergence between providers.
@@ -33,13 +33,13 @@ Out of scope:
 ## Cross-Cutting Concerns
 - **`IPaymentGateway` contract / Verify behavior:** any change the Repo Migration roadmap makes to the `StartAsync`/`VerifyAsync` signature or the idempotency model must be checked against the assumptions recorded in [market-payment-profile-payment-rule.md](../specs/market-payment-profile-payment-rule.md) (Idempotency Alignment section).
 - **Invoice/Receipt ordering and post-processing side effects:** the Repo Migration roadmap has committed to carrying this behavior over unchanged (its Phase 2); any deviation must be recorded in both roadmaps at the same time.
-- **Callback path:** the Payment/Profile roadmap reads `SEP_CALLBACK_URL`/`PAYMENT_RECEIPT_URL` from Vault/env; the new IranTarakonesh callback (`payment.getcorevia.ir/IranTarakonesh/Callback`) must follow the same rule, not a separate one.
+- **Callback path:** the Payment/Profile roadmap reads `SEP_CALLBACK_URL`/`PAYMENT_RECEIPT_URL` from Vault/env; the new IranTarakonesh callback (`payment.example.invalid/IranTarakonesh/Callback`) must follow the same rule, not a separate one.
 - **Final cutover:** Repo Migration roadmap's Phase 8 (removing the source from market) must not happen before the Payment/Profile roadmap has no open work tied to `PaymentService`'s current implementation; check its "Remaining" status before running Phase 8.
 
 ## Run / Usage
 - For the payment business rule, wallet top-up, signup, and profile: [market-payment-profile-roadmap.md](./market-payment-profile-roadmap.md)
 - For the PaymentService repo migration and the IranTarakonesh provider: [payment-service-repo-migration-roadmap.md](./services/payment-service-repo-migration-roadmap.md)
-- For the full IranTarakonesh business spec: [payment-service-irantarakonesh-business-spec.md](https://gitlab.getcorevia.ir/corevia/payment/-/blob/develop/docs/specs/payment-service-irantarakonesh-business-spec.md)
+- For the full IranTarakonesh business spec: [payment-service-irantarakonesh-business-spec.md](https://gitlab.example.invalid/corevia/payment/-/blob/develop/docs/specs/payment-service-irantarakonesh-business-spec.md)
 
 ## Validation / Verification
 - Both Children links are reachable and valid.

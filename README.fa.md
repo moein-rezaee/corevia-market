@@ -74,9 +74,9 @@
 
 ## Nexus Registry
 
-- رجیستری خصوصی canonical داکر `nexus.getcorevia.ir:8083` است.
-- گروه خصوصی NuGet برابر `http://nexus.getcorevia.ir:8081/repository/nuget-group/index.json` است.
-- مسیرهای قدیمی `10.78.0.2:8082`، `87.107.8.155:8082` و `18882` بازنشسته‌اند و نباید استفاده شوند.
+- رجیستری خصوصی canonical داکر `nexus.example.invalid:8083` است.
+- گروه خصوصی NuGet برابر `http://nexus.example.invalid:8081/repository/nuget-group/index.json` است.
+- مسیرهای قدیمی `192.0.2.2:8082`، `198.51.100.155:8082` و `18882` بازنشسته‌اند و نباید استفاده شوند.
 - برای build از `scripts/docker-build/build.sh` استفاده کنید و `NEXUS_USER` و `NEXUS_PASSWORD` را فقط در runtime تنظیم کنید. credential در `NuGet.config` ذخیره نمی‌شود و با BuildKit به‌صورت secret موقت مصرف می‌شود.
 
 ## Troubleshooting

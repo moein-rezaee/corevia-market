@@ -4,7 +4,7 @@ services:
     # CI pulls corevia-payment's published ${IMAGE_REGISTRY}/payment:$VERSION and
     # retags/pushes it here as payment-service:$VERSION so this compose file, the
     # container name, and the health check below stay unchanged.
-    image: ${REGISTRY:-nexus.getcorevia.ir:8083}/payment-service:${PAYMENT_APP_VERSION:-0.0.0}
+    image: ${REGISTRY:-nexus.example.invalid:8083}/payment-service:${PAYMENT_APP_VERSION:-0.0.0}
     container_name: payment-service
     env_file:
     - ./PaymentService.Api/.env

@@ -77,7 +77,7 @@
   - verify خواندن secretهای Vault با token واقعی runtime: کامل در تاریخ 2026-04-13 UTC
   - verify registration و وضعیت `passing` در discovery: کامل در تاریخ 2026-04-13 UTC
   - smoke test واقعی روی runtime مستقر و وابسته به config/secret: کامل در تاریخ 2026-04-13 UTC
-- شواهد runtime گرفته‌شده از سرور `87.107.8.155` در تاریخ 2026-04-13 UTC:
+- شواهد runtime گرفته‌شده از سرور `198.51.100.155` در تاریخ 2026-04-13 UTC:
   - نسخه deploy شده NotificationService: `2.0.5`
   - `curl http://localhost:5260/health` از داخل کانتینر وضعیت healthy برگرداند
   - `curl http://localhost:5260/` از داخل کانتینر نسخه `2.0.5` را گزارش کرد
@@ -104,7 +104,7 @@
 
 ## تاریخچه تغییرات
 - 2026-04-13: اولین نسخه چک‌لیست اختصاصی NotificationService با شواهد audit محلی، طبقه‌بندی keyهای runtime و ثبت وضعیت blocked برای verify بیرونی providerها اضافه شد.
-- 2026-04-13: وضعیت blocked با شواهد واقعی سرور `87.107.8.155` جایگزین شد، keyهای عملیاتی از prefix کانفیگ Consul حذف شدند، و tag نسخه discovery با runtime deploy شده یعنی `2.0.5` هم‌تراز شد.
+- 2026-04-13: وضعیت blocked با شواهد واقعی سرور `198.51.100.155` جایگزین شد، keyهای عملیاتی از prefix کانفیگ Consul حذف شدند، و tag نسخه discovery با runtime deploy شده یعنی `2.0.5` هم‌تراز شد.
 - 2026-04-13: نام‌گذاری discovery سرویس NotificationService با قرارداد canonical مربوط به `Service.ID` و `CheckID` هم‌راستا شد.
 
 ## مالکیت

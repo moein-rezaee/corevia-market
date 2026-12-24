@@ -80,7 +80,7 @@ sections:
     - name: Independent CI/CD Pipeline
       tasks:
         - Create a standalone build/test/publish pipeline for corevia-payment by copying the exact pattern of the existing build:payment-service/deploy:payment-service jobs in market/.gitlab-ci.yml (per DEC-012).
-        - Set the image/container/deploy-path namespace separately per DEC-011 (image nexus.getcorevia.ir:8083/corevia-payment:$VERSION, container corevia-payment, deploy path ~/workspace/services/prod/corevia-payment/ on server 155), never overwriting or stopping the existing payment-service instance.
+        - Set the image/container/deploy-path namespace separately per DEC-011 (image nexus.example.invalid:8083/corevia-payment:$VERSION, container corevia-payment, deploy path ~/workspace/services/prod/corevia-payment/ on server 155), never overwriting or stopping the existing payment-service instance.
         - During the coexistence window, use a temporary host port different from 5273 so the two containers never bind the same port at once.
         - Configure branch protection for main and develop matching the service-repo.provision branches contract.
         - Decouple the new pipeline from corevia-market's pipeline definition.

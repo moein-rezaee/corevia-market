@@ -6,8 +6,8 @@
 This report is the controlled Phase 5 evidence for 2026-06-18 and runtime feedback closure for 2026-06-19. The phase goal was to triage backend/frontend MR feedback, apply required fixes, rerun fresh validation, and prepare merge readiness. Commit/push and MR creation were performed with separate approval. No merge, deploy, publish, or Nexus mutation was performed. A limited Consul mutation for non-sensitive Order wallet top-up keys was performed with user approval and read back.
 
 ## Current CI Correction (2026-08-28)
-- Market MR `!163` is the active Identity/MCP delivery MR. Pipeline `2640` failed before job scripts because its runner image referenced retired `10.78.0.2:8082` and the endpoint refused the connection.
-- The correction moves CI job/service images, Docker defaults, Compose fallbacks, NuGet source, helper defaults, and Docker restore to the Corevia Bridge canonical paths: Docker `nexus.getcorevia.ir:8083`, NuGet `nexus.getcorevia.ir:8081`.
+- Market MR `!163` is the active Identity/MCP delivery MR. Pipeline `2640` failed before job scripts because its runner image referenced retired `192.0.2.2:8082` and the endpoint refused the connection.
+- The correction moves CI job/service images, Docker defaults, Compose fallbacks, NuGet source, helper defaults, and Docker restore to the Corevia Bridge canonical paths: Docker `nexus.example.invalid:8083`, NuGet `nexus.example.invalid:8081`.
 - Repository-stored Nexus credentials were removed. Build jobs now render an authenticated NuGet config from runtime variables and pass it only through a Docker BuildKit secret.
 - The replacement pipeline must still be read back from the runner before this CI blocker is marked closed. This note does not authorize merge or deploy.
 
@@ -17,21 +17,21 @@ This report is the controlled Phase 5 evidence for 2026-06-18 and runtime feedba
 
 ## MR Readback
 - GitLab remotes:
-  - backend: `http://gitlab.getcorevia.ir/corevia/market.git`
-  - frontend: `http://gitlab.getcorevia.ir/corevia/nikplus-ui.git`
+  - backend: `http://gitlab.example.invalid/corevia/market.git`
+  - frontend: `http://gitlab.example.invalid/corevia/nikplus-ui.git`
 - After VPN activation, a temporary read-only GitLab API login session succeeded and the projects were read back:
   - backend project: `corevia/market`
   - frontend project: `corevia/nikplus-ui`
 - Initial open MR queries for both branches returned `NO_OPEN_MR`.
 - With separate approval, commits were pushed and MRs were created:
-  - backend MR: `http://gitlab.getcorevia.ir/corevia/market/-/merge_requests/46`
-  - frontend MR: `http://gitlab.getcorevia.ir/corevia/nikplus-ui/-/merge_requests/2`
+  - backend MR: `http://gitlab.example.invalid/corevia/market/-/merge_requests/46`
+  - frontend MR: `http://gitlab.example.invalid/corevia/nikplus-ui/-/merge_requests/2`
 - Readback after MR creation:
-  - backend: `opened`, `mergeable`, no conflicts, blocking discussions resolved, pipeline `pending` (`http://gitlab.getcorevia.ir/corevia/market/-/pipelines/646`)
-  - frontend: `opened`, `mergeable`, no conflicts, blocking discussions resolved, pipeline `pending` (`http://gitlab.getcorevia.ir/corevia/nikplus-ui/-/pipelines/647`)
+  - backend: `opened`, `mergeable`, no conflicts, blocking discussions resolved, pipeline `pending` (`http://gitlab.example.invalid/corevia/market/-/pipelines/646`)
+  - frontend: `opened`, `mergeable`, no conflicts, blocking discussions resolved, pipeline `pending` (`http://gitlab.example.invalid/corevia/nikplus-ui/-/pipelines/647`)
 - Readback after the runtime fix push:
-  - backend: `opened`, `checking`, no conflicts, blocking discussions resolved, head pipeline `pending` (`http://gitlab.getcorevia.ir/corevia/market/-/pipelines/649`)
-  - frontend: `opened`, `mergeable`, no conflicts, blocking discussions resolved, head pipeline `pending` (`http://gitlab.getcorevia.ir/corevia/nikplus-ui/-/pipelines/647`)
+  - backend: `opened`, `checking`, no conflicts, blocking discussions resolved, head pipeline `pending` (`http://gitlab.example.invalid/corevia/market/-/pipelines/649`)
+  - frontend: `opened`, `mergeable`, no conflicts, blocking discussions resolved, head pipeline `pending` (`http://gitlab.example.invalid/corevia/nikplus-ui/-/pipelines/647`)
   - previous backend MR pipelines were canceled after the new push.
 - User notes/reviewer feedback: none found at readback time.
 - `glab` was not available in the current environment.
@@ -51,7 +51,7 @@ This report is the controlled Phase 5 evidence for 2026-06-18 and runtime feedba
   - Develop pipeline `702` confirmed the private NuGet source was reachable, then exposed two independent infrastructure defects: the read-only Runner Docker config bind rejected atomic credential replacement, and the IP compatibility proxy did not forward chunked Docker upload bodies. The proxy fix was verified with a real 1 MiB chunked registry upload (`POST=202`, `PATCH=202`); CI now uses a job-local Docker config path.
   - Develop pipeline `704` completed OTP package downloads but stalled during signed-package revocation checks. Process tracing showed repeated DNS waits for external Symantec CRL/OCSP hosts with no active Nexus connection; CI now selects NuGet offline revocation mode for the isolated runner while retaining signature validation.
   - Develop pipeline `706` proved the job-level revocation variable did not enter Docker build stages: OTP, Notification, and Gateway timed out in restore. All service Dockerfiles now set the build-stage mode explicitly; a no-cache OTP image build on the Runner host restored the API graph in 6.49 seconds. The same pipeline showed Sepidar's layers and manifest had already been published successfully, while retries of immutable tag `1.0.31` received a Nexus manifest `400`; backend pushes now verify matching existing content and reject only real immutable conflicts.
-  - Develop pipeline `712` built all 12 images successfully but every manual deploy failed because Docker 29 on `srv-nikplus-155` used its containerd image store and forced HTTPS for private registry `10.78.0.2:8082` despite Engine insecure-registry metadata. The target now exposes containerd socket access to the authorized Docker operator group, and all deploys use authenticated plain-HTTP containerd pulls with the complete `corevia` namespace before Compose starts with local images only. Exact Sepidar compose image pull `1.0.32` passed from the target host.
+  - Develop pipeline `712` built all 12 images successfully but every manual deploy failed because Docker 29 on `srv-nikplus-155` used its containerd image store and forced HTTPS for private registry `192.0.2.2:8082` despite Engine insecure-registry metadata. The target now exposes containerd socket access to the authorized Docker operator group, and all deploys use authenticated plain-HTTP containerd pulls with the complete `corevia` namespace before Compose starts with local images only. Exact Sepidar compose image pull `1.0.32` passed from the target host.
   - `dotnet build shared/ConfigLoaderExtension/ConfigLoaderExtension.csproj /p:UseSharedCompilation=false /m:1` passed with 0 warnings.
   - `dotnet build OrderService/OrderService.Api/OrderService.Api.csproj /p:UseSharedCompilation=false /m:1` passed with 3 existing warnings.
   - `dotnet build PaymentService/PaymentService.Api/PaymentService.Api.csproj /p:UseSharedCompilation=false /m:1` passed with 1 existing warning.

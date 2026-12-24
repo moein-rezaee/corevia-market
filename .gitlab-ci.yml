@@ -13,22 +13,22 @@ workflow:
   - when: never
 
 variables:
-  REGISTRY: "nexus.getcorevia.ir:8083"
+  REGISTRY: "nexus.example.invalid:8083"
   REGISTRY_NAMESPACE: "corevia"
   IMAGE_REGISTRY: "${REGISTRY}/${REGISTRY_NAMESPACE}"
   DEPLOY_USER: "leader"
   DEPLOY_SSH_USER: "leader"
   # Server 155 is reached by the platform runner through its NetBird address.
-  DEPLOY_SERVER: "100.79.131.7"
+  DEPLOY_SERVER: "192.0.2.7"
   # NuGet packages must be restored from Nexus (GitLab runners may not have access to nuget.org).
-  # Nexus runs on the same host as this runner (corevia-platform-01, 10.78.0.2); the public
-  # hostname resolves to the VPN bastion (10.78.0.1), forcing every restore through an
+  # Nexus runs on the same host as this runner (corevia-platform-01, 192.0.2.2); the public
+  # hostname resolves to the VPN bastion (192.0.2.1), forcing every restore through an
   # unnecessary hairpin NAT round-trip back to this same machine. That path was the source of
   # intermittent 401s on live (uncached) package fetches during CI restores. Use the platform
   # host's own private IP directly to avoid the hairpin -- not "localhost": some validate jobs
   # run in an isolated `image:`-managed container (no --network host), where localhost is that
-  # container's own loopback, not the host's, but 10.78.0.2 is reachable from both contexts.
-  NUGET_SOURCE: "http://10.78.0.2:8081/repository/nuget-group/index.json"
+  # container's own loopback, not the host's, but 192.0.2.2 is reachable from both contexts.
+  NUGET_SOURCE: "http://192.0.2.2:8081/repository/nuget-group/index.json"
   # The isolated runner cannot resolve external CRL/OCSP hosts used by signed packages.
   # Validate signatures with the locally available revocation data instead of hanging on DNS retries.
   NUGET_CERT_REVOCATION_MODE: "offline"
@@ -57,7 +57,7 @@ stages:
 
 validate:identity-mcp-runtime:
   stage: validate
-  image: nexus.getcorevia.ir:8083/dotnet/sdk:9.0
+  image: nexus.example.invalid:8083/dotnet/sdk:9.0
   before_script:
   - export NUGET_CONFIG_FILE="$CI_PROJECT_DIR/.nuget.identity-mcp.config"
   - sh "$CI_PROJECT_DIR/.ci/create-nuget-config.sh" "$NUGET_CONFIG_FILE"
@@ -118,11 +118,11 @@ validate:identity-mcp-standard:
   stage: validate
   # The versioned Corevia CI image includes Ruby, Git, CA certificates, and
   # the .NET SDK without requiring an unavailable public Ruby image or APT.
-  image: nexus.getcorevia.ir:8083/corevia/bootstrap-installer-ci:1.0.0
+  image: nexus.example.invalid:8083/corevia/bootstrap-installer-ci:1.0.0
   variables:
     # The Runner reaches the internal GitLab service through the platform
     # HTTP route; the public hostname is not a valid CI checkout endpoint.
-    COREVIA_STANDARDS_REPOSITORY: "http://10.78.0.2:8088/corevia/standards.git"
+    COREVIA_STANDARDS_REPOSITORY: "http://192.0.2.2:8088/corevia/standards.git"
     COREVIA_STANDARDS_REF: "main"
   before_script:
   - |
@@ -213,10 +213,10 @@ validate:identity-mcp-standard:
 build:sepidar-gateway:
   stage: build
   timeout: 20m
-  image: nexus.getcorevia.ir:8083/docker:24-dind
+  image: nexus.example.invalid:8083/docker:24-dind
   services:
-  - name: nexus.getcorevia.ir:8083/docker:24-dind
-    command: [ "--insecure-registry=nexus.getcorevia.ir:8083" ]
+  - name: nexus.example.invalid:8083/docker:24-dind
+    command: [ "--insecure-registry=nexus.example.invalid:8083" ]
   before_script:
   - echo "Logging into Nexus Registry..."
   - |
@@ -271,7 +271,7 @@ build:sepidar-gateway:
 deploy:sepidar-gateway:
   stage: deploy
   image:
-    name: nexus.getcorevia.ir:8083/alpine:ssh
+    name: nexus.example.invalid:8083/alpine:ssh
     entrypoint: [ "" ]
   timeout: 10m
   before_script:
@@ -398,7 +398,7 @@ deploy:sepidar-gateway:
   - *deploy_health_smoke
   environment:
     name: production
-    url: http://87.107.8.155:5090
+    url: http://198.51.100.155:5090
   rules:
   - if: '$CI_COMMIT_BRANCH == "main"'
     changes:
@@ -419,10 +419,10 @@ deploy:sepidar-gateway:
 build:otp-service:
   stage: build
   timeout: 20m
-  image: nexus.getcorevia.ir:8083/docker:24-dind
+  image: nexus.example.invalid:8083/docker:24-dind
   services:
-  - name: nexus.getcorevia.ir:8083/docker:24-dind
-    command: [ "--insecure-registry=nexus.getcorevia.ir:8083" ]
+  - name: nexus.example.invalid:8083/docker:24-dind
+    command: [ "--insecure-registry=nexus.example.invalid:8083" ]
   before_script:
   - echo "Logging into Nexus Registry..."
   - |
@@ -477,7 +477,7 @@ build:otp-service:
 deploy:otp-service:
   stage: deploy
   image:
-    name: nexus.getcorevia.ir:8083/alpine:ssh
+    name: nexus.example.invalid:8083/alpine:ssh
     entrypoint: [ "" ]
   timeout: 10m
   before_script:
@@ -588,7 +588,7 @@ deploy:otp-service:
   - *deploy_health_smoke
   environment:
     name: production
-    url: http://87.107.8.155:5271
+    url: http://198.51.100.155:5271
   rules:
   - if: '$CI_COMMIT_BRANCH == "main"'
     changes:
@@ -612,10 +612,10 @@ deploy:otp-service:
 build:notification-service:
   stage: build
   timeout: 20m
-  image: nexus.getcorevia.ir:8083/docker:24-dind
+  image: nexus.example.invalid:8083/docker:24-dind
   services:
-  - name: nexus.getcorevia.ir:8083/docker:24-dind
-    command: [ "--insecure-registry=nexus.getcorevia.ir:8083" ]
+  - name: nexus.example.invalid:8083/docker:24-dind
+    command: [ "--insecure-registry=nexus.example.invalid:8083" ]
   before_script:
   - |
     for i in 1 2 3 4 5; do
@@ -649,7 +649,7 @@ build:notification-service:
 deploy:notification-service:
   stage: deploy
   image:
-    name: nexus.getcorevia.ir:8083/alpine:ssh
+    name: nexus.example.invalid:8083/alpine:ssh
     entrypoint: [ "" ]
   timeout: 10m
   before_script:
@@ -758,7 +758,7 @@ deploy:notification-service:
   - *deploy_health_smoke
   environment:
     name: production
-    url: http://87.107.8.155:5260
+    url: http://198.51.100.155:5260
   rules:
   - if: '$CI_COMMIT_BRANCH == "main"'
     changes:
@@ -777,10 +777,10 @@ deploy:notification-service:
 build:customer-service:
   stage: build
   timeout: 20m
-  image: nexus.getcorevia.ir:8083/docker:24-dind
+  image: nexus.example.invalid:8083/docker:24-dind
   services:
-  - name: nexus.getcorevia.ir:8083/docker:24-dind
-    command: [ "--insecure-registry=nexus.getcorevia.ir:8083" ]
+  - name: nexus.example.invalid:8083/docker:24-dind
+    command: [ "--insecure-registry=nexus.example.invalid:8083" ]
   before_script:
   - |
     for i in 1 2 3 4 5; do
@@ -814,7 +814,7 @@ build:customer-service:
 deploy:customer-service:
   stage: deploy
   image:
-    name: nexus.getcorevia.ir:8083/alpine:ssh
+    name: nexus.example.invalid:8083/alpine:ssh
     entrypoint: [ "" ]
   timeout: 10m
   before_script:
@@ -930,7 +930,7 @@ deploy:customer-service:
   - *deploy_health_smoke
   environment:
     name: production
-    url: http://87.107.8.155:5265
+    url: http://198.51.100.155:5265
   rules:
   - if: '$CI_COMMIT_BRANCH == "main"'
     changes:
@@ -949,10 +949,10 @@ deploy:customer-service:
 build:catalog-service:
   stage: build
   timeout: 20m
-  image: nexus.getcorevia.ir:8083/docker:24-dind
+  image: nexus.example.invalid:8083/docker:24-dind
   services:
-  - name: nexus.getcorevia.ir:8083/docker:24-dind
-    command: [ "--insecure-registry=nexus.getcorevia.ir:8083" ]
+  - name: nexus.example.invalid:8083/docker:24-dind
+    command: [ "--insecure-registry=nexus.example.invalid:8083" ]
   before_script:
   - |
     for i in 1 2 3 4 5; do
@@ -987,7 +987,7 @@ build:catalog-service:
 deploy:catalog-service:
   stage: deploy
   image:
-    name: nexus.getcorevia.ir:8083/alpine:ssh
+    name: nexus.example.invalid:8083/alpine:ssh
     entrypoint: [ "" ]
   timeout: 10m
   before_script:
@@ -1106,7 +1106,7 @@ deploy:catalog-service:
   - *deploy_health_smoke
   environment:
     name: production
-    url: http://87.107.8.155:5267
+    url: http://198.51.100.155:5267
   rules:
   - if: '$CI_COMMIT_BRANCH == "main"'
     changes:
@@ -1125,10 +1125,10 @@ deploy:catalog-service:
 build:order-service:
   stage: build
   timeout: 20m
-  image: nexus.getcorevia.ir:8083/docker:24-dind
+  image: nexus.example.invalid:8083/docker:24-dind
   services:
-  - name: nexus.getcorevia.ir:8083/docker:24-dind
-    command: [ "--insecure-registry=nexus.getcorevia.ir:8083" ]
+  - name: nexus.example.invalid:8083/docker:24-dind
+    command: [ "--insecure-registry=nexus.example.invalid:8083" ]
   before_script:
   - |
     for i in 1 2 3 4 5; do
@@ -1162,7 +1162,7 @@ build:order-service:
 deploy:order-service:
   stage: deploy
   image:
-    name: nexus.getcorevia.ir:8083/alpine:ssh
+    name: nexus.example.invalid:8083/alpine:ssh
     entrypoint: [ "" ]
   timeout: 10m
   before_script:
@@ -1361,7 +1361,7 @@ deploy:order-service:
   - *deploy_health_smoke
   environment:
     name: production
-    url: http://87.107.8.155:5271
+    url: http://198.51.100.155:5271
   rules:
   - if: '$CI_COMMIT_BRANCH == "main"'
     changes:
@@ -1380,10 +1380,10 @@ deploy:order-service:
 build:invoice-service:
   stage: build
   timeout: 20m
-  image: nexus.getcorevia.ir:8083/docker:24-dind
+  image: nexus.example.invalid:8083/docker:24-dind
   services:
-  - name: nexus.getcorevia.ir:8083/docker:24-dind
-    command: [ "--insecure-registry=nexus.getcorevia.ir:8083" ]
+  - name: nexus.example.invalid:8083/docker:24-dind
+    command: [ "--insecure-registry=nexus.example.invalid:8083" ]
   before_script:
   - |
     for i in 1 2 3 4 5; do
@@ -1417,7 +1417,7 @@ build:invoice-service:
 deploy:invoice-service:
   stage: deploy
   image:
-    name: nexus.getcorevia.ir:8083/alpine:ssh
+    name: nexus.example.invalid:8083/alpine:ssh
     entrypoint: [ "" ]
   timeout: 10m
   before_script:
@@ -1534,7 +1534,7 @@ deploy:invoice-service:
   - *deploy_health_smoke
   environment:
     name: production
-    url: http://87.107.8.155:5272
+    url: http://198.51.100.155:5272
   rules:
   - if: '$CI_COMMIT_BRANCH == "main"'
     changes:
@@ -1553,10 +1553,10 @@ deploy:invoice-service:
 build:basket-service:
   stage: build
   timeout: 20m
-  image: nexus.getcorevia.ir:8083/docker:24-dind
+  image: nexus.example.invalid:8083/docker:24-dind
   services:
-  - name: nexus.getcorevia.ir:8083/docker:24-dind
-    command: [ "--insecure-registry=nexus.getcorevia.ir:8083" ]
+  - name: nexus.example.invalid:8083/docker:24-dind
+    command: [ "--insecure-registry=nexus.example.invalid:8083" ]
   before_script:
   - |
     for i in 1 2 3 4 5; do
@@ -1590,7 +1590,7 @@ build:basket-service:
 deploy:basket-service:
   stage: deploy
   image:
-    name: nexus.getcorevia.ir:8083/alpine:ssh
+    name: nexus.example.invalid:8083/alpine:ssh
     entrypoint: [ "" ]
   timeout: 10m
   before_script:
@@ -1786,7 +1786,7 @@ deploy:basket-service:
   - *deploy_health_smoke
   environment:
     name: production
-    url: http://87.107.8.155:5269
+    url: http://198.51.100.155:5269
   rules:
   - if: '$CI_COMMIT_BRANCH == "main"'
     changes:
@@ -1809,10 +1809,10 @@ deploy:basket-service:
 build:payment-service:
   stage: build
   timeout: 20m
-  image: nexus.getcorevia.ir:8083/docker:24-dind
+  image: nexus.example.invalid:8083/docker:24-dind
   services:
-  - name: nexus.getcorevia.ir:8083/docker:24-dind
-    command: [ "--insecure-registry=nexus.getcorevia.ir:8083" ]
+  - name: nexus.example.invalid:8083/docker:24-dind
+    command: [ "--insecure-registry=nexus.example.invalid:8083" ]
   before_script:
   - |
     for i in 1 2 3 4 5; do
@@ -1847,7 +1847,7 @@ build:payment-service:
 deploy:payment-service:
   stage: deploy
   image:
-    name: nexus.getcorevia.ir:8083/alpine:ssh
+    name: nexus.example.invalid:8083/alpine:ssh
     entrypoint: [ "" ]
   timeout: 10m
   before_script:
@@ -1964,7 +1964,7 @@ deploy:payment-service:
   - *deploy_health_smoke
   environment:
     name: production
-    url: http://87.107.8.155:5273
+    url: http://198.51.100.155:5273
   rules:
   - if: '$CI_COMMIT_BRANCH == "main"'
     changes:
@@ -1983,7 +1983,7 @@ deploy:payment-service:
 inspect:payment-service-logs:
   stage: deploy
   image:
-    name: nexus.getcorevia.ir:8083/alpine:ssh
+    name: nexus.example.invalid:8083/alpine:ssh
     entrypoint: [ "" ]
   timeout: 5m
   before_script:
@@ -2042,10 +2042,10 @@ inspect:payment-service-logs:
 build:identity-service:
   stage: build
   timeout: 20m
-  image: nexus.getcorevia.ir:8083/docker:24-dind
+  image: nexus.example.invalid:8083/docker:24-dind
   services:
-  - name: nexus.getcorevia.ir:8083/docker:24-dind
-    command: [ "--insecure-registry=nexus.getcorevia.ir:8083" ]
+  - name: nexus.example.invalid:8083/docker:24-dind
+    command: [ "--insecure-registry=nexus.example.invalid:8083" ]
   before_script:
   - |
     for i in 1 2 3 4 5; do
@@ -2082,7 +2082,7 @@ build:identity-service:
 deploy:identity-service:
   stage: deploy
   image:
-    name: nexus.getcorevia.ir:8083/alpine:ssh
+    name: nexus.example.invalid:8083/alpine:ssh
     entrypoint: [ "" ]
   timeout: 10m
   before_script:
@@ -2184,7 +2184,7 @@ deploy:identity-service:
   - *deploy_health_smoke
   environment:
     name: production
-    url: http://87.107.8.155:5270
+    url: http://198.51.100.155:5270
   rules:
   - if: '$CI_COMMIT_BRANCH == "main"'
     changes:
@@ -2204,10 +2204,10 @@ deploy:identity-service:
 build:gateway:
   stage: build
   timeout: 20m
-  image: nexus.getcorevia.ir:8083/docker:24-dind
+  image: nexus.example.invalid:8083/docker:24-dind
   services:
-  - name: nexus.getcorevia.ir:8083/docker:24-dind
-    command: [ "--insecure-registry=nexus.getcorevia.ir:8083" ]
+  - name: nexus.example.invalid:8083/docker:24-dind
+    command: [ "--insecure-registry=nexus.example.invalid:8083" ]
   before_script:
   - |
     for i in 1 2 3 4 5; do
@@ -2244,7 +2244,7 @@ build:gateway:
 deploy:gateway:
   stage: deploy
   image:
-    name: nexus.getcorevia.ir:8083/alpine:ssh
+    name: nexus.example.invalid:8083/alpine:ssh
     entrypoint: [ "" ]
   timeout: 10m
   before_script:
@@ -2359,7 +2359,7 @@ deploy:gateway:
   - *deploy_health_smoke
   environment:
     name: production
-    url: http://87.107.8.155:5280
+    url: http://198.51.100.155:5280
   rules:
   - if: '$CI_COMMIT_BRANCH == "main"'
     changes:

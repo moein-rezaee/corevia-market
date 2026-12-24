@@ -26,10 +26,10 @@ Version: 1.0.0
 
 ```dotenv
 M2M_NOPCOMMERCE_SERVICE_SECRET=nop-s3cr3t-k3y-f0r-m2m-auth-2024
-SERVER_IP=87.107.8.155
-GATEWAY_BASE_URL=http://87.107.8.155:5280
+SERVER_IP=198.51.100.155
+GATEWAY_BASE_URL=http://198.51.100.155:5280
 M2M_CLIENT_ID=nopcommerce-service
-M2M_CLIENT_SECRET=nop-s3cr3t-k3y-f0r-m2m-auth-2024
+M2M_CLIENT_SECRET=<REDACTED_SECRET>
 ```
 
 مسیرهای Gateway:
@@ -37,17 +37,17 @@ M2M_CLIENT_SECRET=nop-s3cr3t-k3y-f0r-m2m-auth-2024
 - خواندن سفارش: `/v1/api/Order`
 
 آدرس‌های مستقیم سرویس فقط برای تست مستقیم هستند:
-- Identity: `http://87.107.8.155:5270`
-- Customer: `http://87.107.8.155:5265`
-- Catalog: `http://87.107.8.155:5267`
-- Order: `http://87.107.8.155:5271`
-- Invoice: `http://87.107.8.155:5272`
+- Identity: `http://198.51.100.155:5270`
+- Customer: `http://198.51.100.155:5265`
+- Catalog: `http://198.51.100.155:5267`
+- Order: `http://198.51.100.155:5271`
+- Invoice: `http://198.51.100.155:5272`
 
 ## Run / Usage
 دریافت توکن:
 
 ```bash
-curl -X POST "http://87.107.8.155:5280/v1/api/Identity/M2M/Token" \
+curl -X POST "http://198.51.100.155:5280/v1/api/Identity/M2M/Token" \
   -H "Content-Type: application/json" \
   -d '{
     "ClientId": "nopcommerce-service",
@@ -71,8 +71,8 @@ curl -X POST "http://87.107.8.155:5280/v1/api/Identity/M2M/Token" \
 ```bash
 TOKEN="<ACCESS_TOKEN>"
 
-curl -X GET "http://87.107.8.155:5280/v1/api/Order?pageNumber=1&pageSize=10" \
-  -H "Authorization: Bearer $TOKEN"
+curl -X GET "http://198.51.100.155:5280/v1/api/Order?pageNumber=1&pageSize=10" \
+  -H "Authorization: Bearer <REDACTED_TOKEN>"
 ```
 
 نمونه refresh در سمت مصرف‌کننده:
@@ -103,7 +103,7 @@ public sealed class NopM2MTokenProvider
     };
 
     using var response = await _httpClient.PostAsJsonAsync(
-      "http://87.107.8.155:5280/v1/api/Identity/M2M/Token",
+      "http://198.51.100.155:5280/v1/api/Identity/M2M/Token",
       requestBody,
       cancellationToken);
 

@@ -30,7 +30,7 @@
 | BasketService | [README.md](BasketService/README.md) | [README.fa.md](BasketService/README.fa.md) | 5269 |
 | OrderService | [README.md](OrderService/README.md) | [README.fa.md](OrderService/README.fa.md) | 5271 |
 | InvoiceService | [README.md](InvoiceService/README.md) | [README.fa.md](InvoiceService/README.fa.md) | 5272 |
-| PaymentService | [README.md](https://gitlab.getcorevia.ir/corevia/payment/-/blob/develop/README.md) | [README.fa.md](https://gitlab.getcorevia.ir/corevia/payment/-/blob/develop/README.fa.md) | 5273 |
+| PaymentService | [README.md](https://gitlab.example.invalid/corevia/payment/-/blob/develop/README.md) | [README.fa.md](https://gitlab.example.invalid/corevia/payment/-/blob/develop/README.fa.md) | 5273 |
 | SepidarGateway | [README.md](SepidarGateway/README.md) | [README.md](SepidarGateway/README.md) | 5090 |
 
 ## MCP Service Adapters
@@ -130,9 +130,9 @@ npm run build   # Production build
 - Private registry via Harbor. See ../corevia-legacy/prod/harbor/README.md for setup (dev HTTP on :8082 by default).
 
 ## Nexus Registry
-- The canonical private Docker registry is `nexus.getcorevia.ir:8083`.
-- The canonical private NuGet group is `http://nexus.getcorevia.ir:8081/repository/nuget-group/index.json`.
-- The retired `10.78.0.2:8082`, `87.107.8.155:8082`, and `18882` compatibility paths must not be used.
+- The canonical private Docker registry is `nexus.example.invalid:8083`.
+- The canonical private NuGet group is `http://nexus.example.invalid:8081/repository/nuget-group/index.json`.
+- The retired `192.0.2.2:8082`, `198.51.100.155:8082`, and `18882` compatibility paths must not be used.
 
 ## Image publishing
 - Use [`scripts/docker-build/build.sh`](scripts/docker-build/README.md) to build and push service images to Nexus.
@@ -147,8 +147,8 @@ npm run build   # Production build
       }
     },
     "experimental": false,
-    "insecure-registries": ["nexus.getcorevia.ir:8083"],
-    "registry-mirrors": ["http://nexus.getcorevia.ir:8083"]
+    "insecure-registries": ["nexus.example.invalid:8083"],
+    "registry-mirrors": ["http://nexus.example.invalid:8083"]
   }
   ```
 - From Git Bash (Windows) or any bash shell:
@@ -158,7 +158,7 @@ npm run build   # Production build
 
   export NEXUS_USER='admin'
   export NEXUS_PASSWORD='<NEXUS_PASSWORD>'
-  export REGISTRY='nexus.getcorevia.ir:8083'
+  export REGISTRY='nexus.example.invalid:8083'
 
   # Build & push all services
   bash ./scripts/docker-build/build.sh

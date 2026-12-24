@@ -12,10 +12,10 @@ set -e
 # Configuration
 # ═══════════════════════════════════════════════════════════════════════════════
 
-REGISTRY="${REGISTRY:-nexus.getcorevia.ir:8083}"
+REGISTRY="${REGISTRY:-nexus.example.invalid:8083}"
 TAG="${TAG:-latest}"
 PLATFORM="${PLATFORM:-linux/amd64}"
-NUGET_SOURCE="${NUGET_SOURCE:-http://nexus.getcorevia.ir:8081/repository/nuget-group/index.json}"
+NUGET_SOURCE="${NUGET_SOURCE:-http://nexus.example.invalid:8081/repository/nuget-group/index.json}"
 DOCKER_REGISTRY="${DOCKER_REGISTRY:-$REGISTRY}"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_ROOT="$(dirname "$(dirname "$SCRIPT_DIR")")"
@@ -308,7 +308,7 @@ print_usage() {
   echo -e "   ${YELLOW}-y, --yes${NC}            Answer yes to all prompts (non-interactive)"
   echo ""
   echo -e "${BOLD}Environment Variables:${NC}"
-  echo -e "   ${YELLOW}REGISTRY${NC}          Override default registry (nexus.getcorevia.ir:8083)"
+  echo -e "   ${YELLOW}REGISTRY${NC}          Override default registry (nexus.example.invalid:8083)"
   echo -e "   ${YELLOW}TAG${NC}               Override default tag (latest)"
   echo -e "   ${YELLOW}PLATFORM${NC}          Override default platform (linux/amd64)"
   echo -e "   ${YELLOW}NUGET_SOURCE${NC}      Override NuGet source URL"

@@ -7,7 +7,7 @@ Build and push OnlineShop microservice Docker images to a private registry.
 ## Prerequisites
 
 - Docker installed and running
-- Access to the canonical private Nexus registry `nexus.getcorevia.ir:8083`
+- Access to the canonical private Nexus registry `nexus.example.invalid:8083`
 - Bash 3.2+ (default on macOS/Linux)
 - Runtime Nexus credentials in `NEXUS_USER` and `NEXUS_PASSWORD`
 
@@ -48,11 +48,11 @@ chmod +x build.sh
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `REGISTRY` | Registry address | `nexus.getcorevia.ir:8083` |
+| `REGISTRY` | Registry address | `nexus.example.invalid:8083` |
 | `TAG` | Image tag | `latest` |
 | `PLATFORM` | Target platform | `linux/amd64` |
-| `NUGET_SOURCE` | NuGet source URL | `http://nexus.getcorevia.ir:8081/repository/nuget-group/index.json` |
-| `DOCKER_REGISTRY` | Base image registry for `FROM` (defaults to `REGISTRY`) | `nexus.getcorevia.ir:8083` |
+| `NUGET_SOURCE` | NuGet source URL | `http://nexus.example.invalid:8081/repository/nuget-group/index.json` |
+| `DOCKER_REGISTRY` | Base image registry for `FROM` (defaults to `REGISTRY`) | `nexus.example.invalid:8083` |
 | `NEXUS_USER` | Nexus username for private NuGet restore | required |
 | `NEXUS_PASSWORD` | Nexus password for private NuGet restore | required |
 
@@ -109,7 +109,7 @@ NEXUS_USER=admin NEXUS_PASSWORD="$NEXUS_PASSWORD" ./build.sh identity-service
 ╚══════════════════════════════════════════════════════════════════════════════╝
 
 ⚙️ Configuration:
-   ├─ Registry:    nexus.getcorevia.ir:8083
+   ├─ Registry:    nexus.example.invalid:8083
    ├─ Tag:         auto (from .env)
    ├─ Platform:    linux/amd64
    └─ Project:     /path/to/OnlineShop

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-BASE="${NEXUS_BASE_URL:-http://87.107.8.155:8081}"
+BASE="${NEXUS_BASE_URL:-http://198.51.100.155:8081}"
 REPOS="${NEXUS_REPOSITORIES:-nuget.org-proxy,npm-proxy}"
 USER_NAME="${NEXUS_USER:-}"
 PASSWORD="${NEXUS_PASS:-}"

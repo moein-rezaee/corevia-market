@@ -34,8 +34,8 @@
 - A `develop` commit that changes root docs runs source documentation governance checks without starting a publication job.
 - A `develop` commit that fixes repository-level GitLab workflow rules can still surface build jobs for the impacted services so fresh images are buildable without an extra no-op service commit.
 - Root Docusaurus source/config/deploy artifacts remain in the repository and are not deleted by the temporary CI suspension.
-- Backend service Dockerfiles and compose defaults use `nexus.getcorevia.ir:8083` for Docker pull/build base image references, without an HTTP/HTTPS URL scheme.
-- Docker build/publish scripts push service images to the canonical Nexus Docker registry at `nexus.getcorevia.ir:8083`.
+- Backend service Dockerfiles and compose defaults use `nexus.example.invalid:8083` for Docker pull/build base image references, without an HTTP/HTTPS URL scheme.
+- Docker build/publish scripts push service images to the canonical Nexus Docker registry at `nexus.example.invalid:8083`.
 - Backend Dockerfiles consume the `NUGET_SOURCE` build argument before `dotnet restore`, and CI defaults point to the Nexus NuGet hosted endpoint.
 - Backend Dockerfiles keep `dotnet restore` cacheable across normal source edits by copying only `*.csproj`, `Corevia.sln`, `global.json`, and `NuGet.config` before restore.
 - Backend compose files pass the common `DOCKER_REGISTRY` build argument for base image resolution.

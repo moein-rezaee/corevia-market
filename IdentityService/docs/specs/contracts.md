@@ -19,7 +19,7 @@
 
 ## Corevia MCP Standard Conformance
 
-The generic MCP contract is owned by the [Corevia MCP Source Standard](https://gitlab.getcorevia.ir/corevia/standards/-/blob/main/docs/specs/mcp/contracts.md), its [source manifest schema](https://gitlab.getcorevia.ir/corevia/standards/-/blob/main/schemas/mcp/mcp-source-manifest.schema.yaml), and the [Identity MCP manifest](../../../.corevia/mcp/identity-service.yaml). Source creation follows the [generic source Pattern values](../../../.corevia/operations/identity-service-mcp-source.values.yaml). This service contract intentionally keeps only Identity-specific semantics and references the generic Standard instead of copying it.
+The generic MCP contract is owned by the [Corevia MCP Source Standard](https://gitlab.example.invalid/corevia/standards/-/blob/main/docs/specs/mcp/contracts.md), its [source manifest schema](https://gitlab.example.invalid/corevia/standards/-/blob/main/schemas/mcp/mcp-source-manifest.schema.yaml), and the [Identity MCP manifest](../../../.corevia/mcp/identity-service.yaml). Source creation follows the [generic source Pattern values](../../../.corevia/operations/identity-service-mcp-source.values.yaml). This service contract intentionally keeps only Identity-specific semantics and references the generic Standard instead of copying it.
 
 ### API/MCP permission parity
 

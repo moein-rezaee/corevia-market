@@ -17,7 +17,7 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_ROOT="${PROJECT_ROOT:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
 
 # Nexus Configuration
-NEXUS_URL="${NEXUS_URL:-http://nexus.getcorevia.ir:8081}"
+NEXUS_URL="${NEXUS_URL:-http://nexus.example.invalid:8081}"
 NEXUS_HOSTED_REPO="${NEXUS_HOSTED_REPO:-nuget-hosted}"
 NEXUS_PROXY_REPO="${NEXUS_PROXY_REPO:-nuget.org-proxy}"
 NEXUS_GROUP_REPO="${NEXUS_GROUP_REPO:-nuget-group}"

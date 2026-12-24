@@ -19,7 +19,7 @@
 
 ## انطباق با استاندارد MCP در Corevia
 
-قرارداد عمومی MCP در [استاندارد ایجاد و مهاجرت سورس MCP](https://gitlab.getcorevia.ir/corevia/standards/-/blob/main/docs/specs/mcp/contracts.fa.md)، [Schema Manifest](https://gitlab.getcorevia.ir/corevia/standards/-/blob/main/schemas/mcp/mcp-source-manifest.schema.yaml) و [Manifest مربوط به Identity](../../../.corevia/mcp/identity-service.yaml) مالکیت دارد. ایجاد Source از [Values استاندارد Pattern ایجاد Source](../../../.corevia/operations/identity-service-mcp-source.values.yaml) پیروی می‌کند. این Contract فقط معنای اختصاصی Identity را نگه می‌دارد و قواعد عمومی را کپی نمی‌کند.
+قرارداد عمومی MCP در [استاندارد ایجاد و مهاجرت سورس MCP](https://gitlab.example.invalid/corevia/standards/-/blob/main/docs/specs/mcp/contracts.fa.md)، [Schema Manifest](https://gitlab.example.invalid/corevia/standards/-/blob/main/schemas/mcp/mcp-source-manifest.schema.yaml) و [Manifest مربوط به Identity](../../../.corevia/mcp/identity-service.yaml) مالکیت دارد. ایجاد Source از [Values استاندارد Pattern ایجاد Source](../../../.corevia/operations/identity-service-mcp-source.values.yaml) پیروی می‌کند. این Contract فقط معنای اختصاصی Identity را نگه می‌دارد و قواعد عمومی را کپی نمی‌کند.
 
 ### برابری مجوز API/MCP
 

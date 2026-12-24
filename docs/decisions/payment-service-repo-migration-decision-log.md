@@ -42,7 +42,7 @@ Options:
 
 Decision:
 - The current requirement is Scenario B. Implementing `returnUrl` is explicitly out of scope for this roadmap (see the roadmap's Out of Scope section).
-- Evidence: roadmap design conversation; [payment-service-irantarakonesh-business-spec.md](https://gitlab.getcorevia.ir/corevia/payment/-/blob/develop/docs/specs/payment-service-irantarakonesh-business-spec.md) (Out of Scope section and BR-03); [payment-service-irantarakonesh-integration.md](https://gitlab.getcorevia.ir/corevia/payment/-/blob/develop/docs/specs/payment-service-irantarakonesh-integration.md)
+- Evidence: roadmap design conversation; [payment-service-irantarakonesh-business-spec.md](https://gitlab.example.invalid/corevia/payment/-/blob/develop/docs/specs/payment-service-irantarakonesh-business-spec.md) (Out of Scope section and BR-03); [payment-service-irantarakonesh-integration.md](https://gitlab.example.invalid/corevia/payment/-/blob/develop/docs/specs/payment-service-irantarakonesh-integration.md)
 
 ### DEC-003 - No Identity Server needed for the callback endpoint
 Status: Accepted
@@ -59,11 +59,11 @@ Decision:
 Status: Accepted
 
 Options:
-- `payment.getcorevia.ir/IranTarakonesh/Callback` (dedicated subdomain)
-- `getcorevia.ir/Payment/IranTarakonesh/Callback` (path on the root domain)
+- `payment.example.invalid/IranTarakonesh/Callback` (dedicated subdomain)
+- `example.invalid/Payment/IranTarakonesh/Callback` (path on the root domain)
 
 Decision:
-- `payment.getcorevia.ir/IranTarakonesh/Callback` was chosen; it matches the existing subdomain convention (e.g. `proxmox.getcorevia.ir`), gets its own independent Traefik router/cert, and lines up with the existing internal `Callback/{Provider}` route in `PaymentController`.
+- `payment.example.invalid/IranTarakonesh/Callback` was chosen; it matches the existing subdomain convention (e.g. `proxmox.example.invalid`), gets its own independent Traefik router/cert, and lines up with the existing internal `Callback/{Provider}` route in `PaymentController`.
 - Evidence: roadmap design conversation.
 
 ### DEC-005 - Callback network path restricted to server 157 only
@@ -107,24 +107,24 @@ Decision (Superseded — see DEC-013):
   - `IRANTARAKONESH_ACCESS_KEY_REPORT` (transaction-report Access-Key — independent of the key above, per the technical contract)
   - `IRANTARAKONESH_MERCHANT_CODE`
   - `IRANTARAKONESH_CALLBACK_SHARED_SECRET` (the shared secret we hand to IranTarakonesh to authenticate its inbound callback)
-  - `IRANTARAKONESH_BASE_URL` (production default: `https://apigateway.irantarakonesh.ir`)
-  - `IRANTARAKONESH_TEST_URL` (test default: `https://test.irantarakonesh.ir`)
+  - `IRANTARAKONESH_BASE_URL` (production default: `https://apigateway.example.invalid`)
+  - `IRANTARAKONESH_TEST_URL` (test default: `https://test.example.invalid`)
 - These keys are loaded only from Vault/env; none of them go into appsettings, Consul (which is for non-sensitive config, not secrets), or committed code — the exact same rule already governing `SEP_TERMINAL_ID`/`SEP_CALLBACK_URL`.
-- Evidence: `PaymentService/README.md` (Sep env var block), `PaymentService/docs/RUNTIME_MIGRATION_CHECKLIST.md`, `market/CustomerService/docs/specs/contracts.md` (Naming Contract section, confirming the same `{customer}/{project}/{environment}/{service}` rule for another service), [payment-service-irantarakonesh-integration.md](https://gitlab.getcorevia.ir/corevia/payment/-/blob/develop/docs/specs/payment-service-irantarakonesh-integration.md) (Auth Model Summary section).
+- Evidence: `PaymentService/README.md` (Sep env var block), `PaymentService/docs/RUNTIME_MIGRATION_CHECKLIST.md`, `market/CustomerService/docs/specs/contracts.md` (Naming Contract section, confirming the same `{customer}/{project}/{environment}/{service}` rule for another service), [payment-service-irantarakonesh-integration.md](https://gitlab.example.invalid/corevia/payment/-/blob/develop/docs/specs/payment-service-irantarakonesh-integration.md) (Auth Model Summary section).
 
 ### DEC-009 - Public callback domain consistency with the existing pattern
 Status: Accepted (2026-09-15, explicit user confirmation)
 
 Original finding (now moot per DEC-014):
-- DEC-004 chose `payment.getcorevia.ir/IranTarakonesh/Callback` (a dedicated subdomain on Corevia's own infrastructure domain).
+- DEC-004 chose `payment.example.invalid/IranTarakonesh/Callback` (a dedicated subdomain on Corevia's own infrastructure domain).
 - The existing Sep service instead uses the merchant's own domain (`SEP_CALLBACK_URL=https://nikplusco.com/v1/api/Payment/Callback/Sep`), which raised the question of whether IranTarakonesh should match that pattern instead.
 - **This comparison no longer applies**: per DEC-014, `corevia-payment` is not nikplus's service and has no reason to sit under `nikplusco.com`. The only real candidate is Corevia's own domain.
 
 Decision:
-- Public callback domain: `payment.getcorevia.ir`.
-- Full endpoint: `https://payment.getcorevia.ir/v1/api/Payment/Callback/IranTarakonesh` (path matches the existing Sep endpoint's shape, `v1/api/Payment/Callback/{Provider}`, not DEC-004's original `/IranTarakonesh/Callback` ordering).
-- Routing: public DNS (`payment.getcorevia.ir` → `87.107.8.157`, ArvanCloud A record) → the existing canonical Traefik HTTPS ingress on `vpn-01` (already the sole active public ingress, confirmed complete per `vpn-traefik-ingress-migration-roadmap.md`) → `corevia-payment` on server 155 (`87.107.8.155:5283`), scoped with `path_prefix: /v1/api/Payment/Callback/IranTarakonesh` so only that one endpoint is publicly reachable through this route, not the whole API.
-- This is exactly the same architecture already used for `vault.getcorevia.ir`/`consul.getcorevia.ir` (public DNS → Traefik on vpn-01 → a backend on server 155), reused rather than reinvented.
+- Public callback domain: `payment.example.invalid`.
+- Full endpoint: `https://payment.example.invalid/v1/api/Payment/Callback/IranTarakonesh` (path matches the existing Sep endpoint's shape, `v1/api/Payment/Callback/{Provider}`, not DEC-004's original `/IranTarakonesh/Callback` ordering).
+- Routing: public DNS (`payment.example.invalid` → `198.51.100.157`, ArvanCloud A record) → the existing canonical Traefik HTTPS ingress on `vpn-01` (already the sole active public ingress, confirmed complete per `vpn-traefik-ingress-migration-roadmap.md`) → `corevia-payment` on server 155 (`198.51.100.155:5283`), scoped with `path_prefix: /v1/api/Payment/Callback/IranTarakonesh` so only that one endpoint is publicly reachable through this route, not the whole API.
+- This is exactly the same architecture already used for `vault.example.invalid`/`consul.example.invalid` (public DNS → Traefik on vpn-01 → a backend on server 155), reused rather than reinvented.
 
 ### DEC-010 - Rollback strategy for Phase 6 and Phase 8
 Status: Accepted
@@ -140,7 +140,7 @@ Status: Accepted
 Finding: server 155 is `srv-nikplus-155` — nikplus's production application server, where every `market` service (including the current `PaymentService`) is deployed (per `bridge/values/vpn/vpn-01-srv-nikplus-155-*.yaml` and the real `deploy:payment-service` job in `market/.gitlab-ci.yml`). This server is **entirely different** from server 157 (which only handles the IranTarakonesh callback's network path via Traefik/vpn-01 — see the roadmap's Server Reference table).
 
 Precise technical finding from `PaymentService/docker-compose.yml` and the `deploy:payment-service` job:
-- Current image: `nexus.getcorevia.ir:8083/payment-service:$PAYMENT_APP_VERSION`
+- Current image: `nexus.example.invalid:8083/payment-service:$PAYMENT_APP_VERSION`
 - Current container name: `payment-service`
 - Current host port: `5273:5273`
 - Deploy path on server 155: `~/workspace/services/prod/payment-service/`
@@ -149,7 +149,7 @@ Precise technical finding from `PaymentService/docker-compose.yml` and the `depl
 Decision:
 - `corevia-payment` deploys on that same server 155 (alongside the other market services), not a separate server.
 - A fully separate namespace prevents collision with the existing instance:
-  - Image name: `corevia-payment` (not `payment-service`) — i.e. `nexus.getcorevia.ir:8083/corevia-payment:$VERSION`.
+  - Image name: `corevia-payment` (not `payment-service`) — i.e. `nexus.example.invalid:8083/corevia-payment:$VERSION`.
   - Container name: `corevia-payment` (not `payment-service`).
   - Deploy path on server 155: `~/workspace/services/prod/corevia-payment/` (separate from the existing `.../payment-service/`).
   - During the coexistence window (before Phase 8), the host port must differ from `5273` (e.g. a temporary test port), so the two containers never bind the same port at once; the final port/routing switch happens only in Phase 8 through the gateway, not by changing the production port.
@@ -162,7 +162,7 @@ Status: Accepted
 Decision:
 - `corevia-payment` gets its own independent pipeline (Phase 4), but copies the build/push/deploy pattern from the existing `build:payment-service`/`deploy:payment-service` jobs in `market/.gitlab-ci.yml`, renamed per DEC-011 (`corevia-payment` instead of `payment-service`).
 - Versioning: reuses the existing `PAYMENT_APP_VERSION` pattern from the service's `.env` file; for `corevia-payment`, the same key is kept (since the `.env` file migrates too) so the existing deploy scripts work without a logic change.
-- Registry: the same `nexus.getcorevia.ir:8083` (registered and already working), just with the new `corevia-payment` image name.
+- Registry: the same `nexus.example.invalid:8083` (registered and already working), just with the new `corevia-payment` image name.
 - Evidence: `market/.gitlab-ci.yml` lines 1986+ (`build:payment-service`), 2026+ (`deploy:payment-service`).
 
 ### DEC-013 - Independent Vault/Consul namespace: `corevia/club` (instead of nikplus's customer path)

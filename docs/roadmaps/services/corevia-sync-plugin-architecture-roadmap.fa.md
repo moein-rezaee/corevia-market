@@ -5,14 +5,14 @@
 ## هدف نهایی / تعریف انجام‌شدن
 - `corevia-sync` یک هستهٔ هگزاگونال کمینه است. هر سیستم همتا (Catalog، Order، Invoice، WooCommerce، Didar و بعداً بقیه) یک پکیج پلاگین کیت با موجودیت و جهت صریح است (‏`Source` می‌خواند، `Destination` می‌نویسد)؛ هر سرویس فقط پلاگین‌هایی را نصب می‌کند که استفاده می‌کند.
 - موتور سینک در `Corevia.Kit.Sync.Core` است؛ پورت‌ها در `Corevia.Kit.Sync.Abstractions`؛ state روی `Corevia.Kit.Cache`.
-- همهٔ سندهای بدهی فنی Sync بسته شده‌اند (فاز ۷ الزامی است): [تغییر نام کلیدهای پیکربندی](http://gitlab.getcorevia.ir/corevia/corevia-sync/-/blob/develop/docs/decisions/config-key-renames.fa.md)، [بدهی پذیرش کیت](http://gitlab.getcorevia.ir/corevia/corevia-sync/-/blob/develop/docs/decisions/kit-adoption-debt.fa.md)، [حذف کد مرده (کلیدهای مرده)](http://gitlab.getcorevia.ir/corevia/corevia-sync/-/blob/develop/docs/decisions/dead-code-removal.fa.md) و [دفتر بدهی فنی مهاجرت](./migration-technical-debt-register.fa.md).
+- همهٔ سندهای بدهی فنی Sync بسته شده‌اند (فاز ۷ الزامی است): [تغییر نام کلیدهای پیکربندی](http://gitlab.example.invalid/corevia/corevia-sync/-/blob/develop/docs/decisions/config-key-renames.fa.md)، [بدهی پذیرش کیت](http://gitlab.example.invalid/corevia/corevia-sync/-/blob/develop/docs/decisions/kit-adoption-debt.fa.md)، [حذف کد مرده (کلیدهای مرده)](http://gitlab.example.invalid/corevia/corevia-sync/-/blob/develop/docs/decisions/dead-code-removal.fa.md) و [دفتر بدهی فنی مهاجرت](./migration-technical-debt-register.fa.md).
 - چندمستاجری فصل جداست (فاز ۸) و بعد از بسته‌شدن بدهی‌ها برنامه‌ریزی می‌شود.
 
 ## لینک‌های رودمپ
 - والد: [ورودی رودمپ Market](../roadmap.fa.md)
 - قبلی: [رودمپ پذیرش DotNetArch](./dotnet-arch-adoption-roadmap.fa.md)
 - بعدی: TBD
-- وابسته به: [Corevia Standards](http://gitlab.getcorevia.ir/corevia/corevia-standards/-/blob/develop/README.md)، [Corevia Bridge](http://gitlab.getcorevia.ir/corevia/corevia-bridge/-/blob/develop/README.md)، پکیج‌های Corevia Kit، DotNetArch، [دفتر بدهی فنی](./migration-technical-debt-register.fa.md)
+- وابسته به: [Corevia Standards](http://gitlab.example.invalid/corevia/corevia-standards/-/blob/develop/README.md)، [Corevia Bridge](http://gitlab.example.invalid/corevia/corevia-bridge/-/blob/develop/README.md)، پکیج‌های Corevia Kit، DotNetArch، [دفتر بدهی فنی](./migration-technical-debt-register.fa.md)
 - به‌روزرسانی می‌کند: `corevia-sync`، `corevia-kit`
 
 ## Follows

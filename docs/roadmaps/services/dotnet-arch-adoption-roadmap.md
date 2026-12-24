@@ -14,7 +14,7 @@
 - Parent: [Market Roadmap Entrypoint](../roadmap.md)
 - Previous: [Market Decomposition Master Roadmap](./market-decomposition-master-roadmap.md)
 - Next: TBD
-- Depends On: [Corevia Standards](http://gitlab.getcorevia.ir/corevia/corevia-standards/-/blob/develop/README.md), DotNetArch (`https://github.com/moein-rezaee/DotNetArch`), Corevia Kit packages
+- Depends On: [Corevia Standards](http://gitlab.example.invalid/corevia/corevia-standards/-/blob/develop/README.md), DotNetArch (`https://github.com/moein-rezaee/DotNetArch`), Corevia Kit packages
 - Updates: all eleven .NET service repositories, DotNetArch
 
 ## Follows

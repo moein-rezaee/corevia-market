@@ -30,7 +30,7 @@
 - اختلاف محتوایی باید در همان تغییر اصلاح شود.
 
 ## Change Log
-- 2026-05-01: [Historical] پیش‌فرض‌های deploy با runtime وقت هم‌راستا شد (`DEPLOY_SERVER=87.107.8.155` و `DEPLOY_REGISTRY=87.107.8.155:8082`). پیش‌فرض فعال رجیستری اکنون `nexus.getcorevia.ir:8083` است.
+- 2026-05-01: [Historical] پیش‌فرض‌های deploy با runtime وقت هم‌راستا شد (`DEPLOY_SERVER=198.51.100.155` و `DEPLOY_REGISTRY=198.51.100.155:8082`). پیش‌فرض فعال رجیستری اکنون `nexus.example.invalid:8083` است.
 - 2026-04-08: حذف محتوای mirror انگلیسی از فایل فارسی و استانداردسازی ساختار فارسی.
 
 ## Ownership

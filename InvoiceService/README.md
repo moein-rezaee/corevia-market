@@ -138,7 +138,7 @@ CACHE_ENCRYPTION_KEY=7c8f3a2e9d1b4c6e8f0a2b4d6e8f0a2c
 # M2M authentication for protected service-to-service calls (CustomerService + SepidarGateway)
 IDENTITY_BASE_URL=http://identity-service:5270
 SERVICE_AUTH_CLIENT_ID=invoice-service
-SERVICE_AUTH_CLIENT_SECRET=inv-s3cr3t-k3y-f0r-m2m-auth-2024
+SERVICE_AUTH_CLIENT_SECRET=<REDACTED_SECRET>
 POS_BASE_URL=http://localhost:5273
 INVOICE_BASE_URL=http://invoice-service:5272
 ```

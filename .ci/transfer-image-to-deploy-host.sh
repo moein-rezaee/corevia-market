@@ -14,7 +14,7 @@ if [ -z "${image_ref}" ]; then
   exit 2
 fi
 
-ssh_host="${DEPLOY_SERVER:-100.79.131.7}"
+ssh_host="${DEPLOY_SERVER:-192.0.2.7}"
 ssh_user="${DEPLOY_SSH_USER:-${DEPLOY_USER:-leader}}"
 key_input="${SSH_PRIVATE_KEY:-${DEPLOY_SSH_KEY:-}}"
 

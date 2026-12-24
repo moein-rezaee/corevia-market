@@ -10,7 +10,7 @@
 
 ```bash
 ./refresh-token.sh eyJhbGciOi... --json
-./refresh-token.sh eyJhbGciOi... -s 192.168.1.100 -p 5270
+./refresh-token.sh eyJhbGciOi... -s 192.0.2.100 -p 5270
 ```
 
 

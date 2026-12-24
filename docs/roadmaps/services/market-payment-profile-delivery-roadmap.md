@@ -5,14 +5,14 @@
 ## Endpoint / Definition of Done
 - The Market payment/profile backend MR is created, reviewed, fixed, and merged.
 - The Nikplus frontend MR for payment, payment result, wallet top-up, signup, and profile edit is created, reviewed, fixed, and merged.
-- Nexus destination for involved sources, dependencies, and images is the canonical endpoint `nexus.getcorevia.ir` with Docker on `:8083` and NuGet on `:8081`, recorded as evidence.
+- Nexus destination for involved sources, dependencies, and images is the canonical endpoint `nexus.example.invalid` with Docker on `:8083` and NuGet on `:8081`, recorded as evidence.
 - All backend and frontend flows for this feature are deployed to a test environment and smoke/e2e validated.
 - The fix -> test -> MR update -> merge -> test deploy -> smoke/e2e loop repeats until final acceptance passes.
 - No raw secret, external mutation, deploy, merge, or push happens without explicit separate approval.
 
 ## Current Registry Policy (2026-08-28)
-- Corevia Bridge is the infrastructure source of truth: Docker images use `nexus.getcorevia.ir:8083`; NuGet uses `http://nexus.getcorevia.ir:8081/repository/nuget-group/index.json`.
-- The retired `10.78.0.2:8082`, `87.107.8.155:8082`, and `18882` compatibility paths must not appear in active CI, build, deploy, Compose, or helper defaults.
+- Corevia Bridge is the infrastructure source of truth: Docker images use `nexus.example.invalid:8083`; NuGet uses `http://nexus.example.invalid:8081/repository/nuget-group/index.json`.
+- The retired `192.0.2.2:8082`, `198.51.100.155:8082`, and `18882` compatibility paths must not appear in active CI, build, deploy, Compose, or helper defaults.
 - Historical notes below preserve prior evidence and do not override this current policy.
 - A runner-origin pull/readback and a successful replacement pipeline are required before the CI blocker is considered closed.
 
@@ -20,7 +20,7 @@
 - Parent: [Market Roadmap Entrypoint](../roadmap.md)
 - Previous: [Market Payment/Profile Roadmap](../market-payment-profile-roadmap.md)
 - Next: TBD
-- Depends On: [Corevia Standards](http://gitlab.getcorevia.ir/corevia/standards/-/blob/develop/README.md), [Market Payment/Profile Roadmap](../market-payment-profile-roadmap.md), [Nikplus UI Checkout Contracts](http://gitlab.getcorevia.ir/corevia/nikplus-ui/-/blob/develop/docs/specs/checkout-flow/contracts.md)
+- Depends On: [Corevia Standards](http://gitlab.example.invalid/corevia/standards/-/blob/develop/README.md), [Market Payment/Profile Roadmap](../market-payment-profile-roadmap.md), [Nikplus UI Checkout Contracts](http://gitlab.example.invalid/corevia/nikplus-ui/-/blob/develop/docs/specs/checkout-flow/contracts.md)
 - Updates: MR readiness, backend validation, frontend validation, Nexus readiness, test deploy, delivery evidence
 
 ## Follows
@@ -66,7 +66,7 @@ Execution Values: `corevia-market/.corevia/operations/market-payment-profile-del
 
 Before executing each phase, the agent must:
 1. Run `git status --short --branch` in `corevia-market` and `corevia-nikplus-ui`.
-2. Scan backend/frontend destinations for canonical Nexus endpoints and report any active `10.78.0.2:8082`, `87.107.8.155:8082`, or `18882` drift.
+2. Scan backend/frontend destinations for canonical Nexus endpoints and report any active `192.0.2.2:8082`, `198.51.100.155:8082`, or `18882` drift.
 3. Run `corevia-standards/bin/corevia-run plan --pattern roadmap-phase.execute --values corevia-market/.corevia/operations/market-payment-profile-delivery-roadmap-phase.values.yaml`.
 4. Report the first open phase, unrelated local changes, proposed changed files, and validation plan.
 5. Get explicit approval before edits, commit/push, MR mutation, merge, deploy, or external changes.
@@ -108,7 +108,7 @@ Outcome:
 - Backend/frontend Nexus destinations and branch states are trustworthy and recorded before MR delivery starts.
 
 Deliverables:
-- Nexus target report for backend and frontend with emphasis on canonical Docker `nexus.getcorevia.ir:8083` and NuGet `:8081`
+- Nexus target report for backend and frontend with emphasis on canonical Docker `nexus.example.invalid:8083` and NuGet `:8081`
 - Branch and dirty-worktree report for `corevia-market` and `corevia-nikplus-ui`
 - Frontend branch-handling decision: continue existing feature branch or create branch from `develop`
 
@@ -125,14 +125,14 @@ Acceptance:
 - [x] Nexus drift, if any, has blocker status or a remediation plan.
 
 Verification:
-- `rg` source scan for `87.107.8.155`, `NEXUS`, `REGISTRY`, `NUGET_SOURCE`, `NEXUS_NPM_URL`
+- `rg` source scan for `198.51.100.155`, `NEXUS`, `REGISTRY`, `NUGET_SOURCE`, `NEXUS_NPM_URL`
 - `git status --short --branch` in `corevia-market` and `corevia-nikplus-ui`
 
 Evidence:
 - Phase 1 readiness report in `corevia-market/docs/specs/market-payment-profile-delivery-readiness.md`
 
 Notes:
-- 2026-06-18: Phase 1 ran with approval run id `20260618-135357-91a897757b`. Primary backend/frontend build and runtime destinations align with `87.107.8.155`, the dirty frontend feature branch is preserved without pull/branch creation, and hard-coded credential security blockers in sync/image scripts were recorded for MR readiness phases.
+- 2026-06-18: Phase 1 ran with approval run id `20260618-135357-91a897757b`. Primary backend/frontend build and runtime destinations align with `198.51.100.155`, the dirty frontend feature branch is preserved without pull/branch creation, and hard-coded credential security blockers in sync/image scripts were recorded for MR readiness phases.
 
 ### Phase 2 - Backend MR Readiness
 Status: Completed
@@ -250,8 +250,8 @@ Evidence:
 - `corevia-nikplus-ui/docs/specs/checkout-flow/phase-4-test-report.md`
 
 Notes:
-- 2026-06-18: Frontend MR readiness validation completed. `npm run build` passed; scoped lint for checkout/result/top-up/signup/profile/proxy files passed after targeted format fixes. Full `npm run lint` still fails on repo-wide historical style debt and is recorded in the frontend evidence report. Signup/profile do not expose a person-type mutation path, and `Me/Customer` proxies now allowlist contract fields so extra client fields such as `customerType` are stripped. Dependency/build sources were reviewed for Nexus `87.107.8.155`. No GitLab MR mutation, deploy, publish, or Consul/Vault mutation was performed.
-- 2026-06-21: The frontend MR create/complete checkbox was closed because the frontend MR was created in Phase 5 with separate approval: `http://gitlab.getcorevia.ir/corevia/nikplus-ui/-/merge_requests/2`. Frontend review/merge/deploy remains controlled by Phase 5 and stays blocked until successful backend deploy evidence exists.
+- 2026-06-18: Frontend MR readiness validation completed. `npm run build` passed; scoped lint for checkout/result/top-up/signup/profile/proxy files passed after targeted format fixes. Full `npm run lint` still fails on repo-wide historical style debt and is recorded in the frontend evidence report. Signup/profile do not expose a person-type mutation path, and `Me/Customer` proxies now allowlist contract fields so extra client fields such as `customerType` are stripped. Dependency/build sources were reviewed for Nexus `198.51.100.155`. No GitLab MR mutation, deploy, publish, or Consul/Vault mutation was performed.
+- 2026-06-21: The frontend MR create/complete checkbox was closed because the frontend MR was created in Phase 5 with separate approval: `http://gitlab.example.invalid/corevia/nikplus-ui/-/merge_requests/2`. Frontend review/merge/deploy remains controlled by Phase 5 and stays blocked until successful backend deploy evidence exists.
 
 ### Phase 5 - MR Review, Fix, and Merge Loop
 Status: In Progress
@@ -271,14 +271,14 @@ Tasks:
 - [x] Resolve and verify the private peer blocker for server 155 aggregate deploy through Corevia Standard/Corevia Bridge.
 - [ ] Obtain required merge approvals.
 - [ ] Merge only after separate approval.
-- [ ] Run backend aggregate deploy through the private `10.77.0.28` route and record health/smoke evidence.
+- [ ] Run backend aggregate deploy through the private `192.0.2.28` route and record health/smoke evidence.
 
 Acceptance:
 - [ ] No blocker defect remains open.
 - [x] MRs have fresh validation after the last fix.
-- [x] Platform can reach server 155 SSH over the private route: `10.77.0.28:22`.
-- [x] [Historical — superseded 2026-08-28] Server 155 could reach the retired Nexus Docker compatibility endpoint over the private peer: `10.78.0.2:8082`.
-- [ ] Server 155 can reach the canonical Nexus Docker endpoint: `nexus.getcorevia.ir:8083`.
+- [x] Platform can reach server 155 SSH over the private route: `192.0.2.28:22`.
+- [x] [Historical — superseded 2026-08-28] Server 155 could reach the retired Nexus Docker compatibility endpoint over the private peer: `192.0.2.2:8082`.
+- [ ] Server 155 can reach the canonical Nexus Docker endpoint: `nexus.example.invalid:8083`.
 - [ ] Frontend MR/merge/deploy remains stopped until successful backend aggregate deploy.
 
 Verification:
@@ -295,16 +295,16 @@ Evidence:
 - `corevia-bridge/.work/reports/host-port-preflight/20260621-092917.json`
 
 Notes:
-- 2026-06-18: Phase 5 started with user approval. After VPN activation, read-only GitLab API read back the backend/frontend projects, but both feature-branch queries returned `NO_OPEN_MR`. With separate approval, commits were pushed and backend/frontend MRs were created: backend `http://gitlab.getcorevia.ir/corevia/market/-/merge_requests/46` and frontend `http://gitlab.getcorevia.ir/corevia/nikplus-ui/-/merge_requests/2`. Readback showed both MRs are open, mergeable, conflict-free, and have no user notes, but pipelines are pending. Fresh local validation was run: OrderService and PaymentService builds passed; scoped frontend lint initially failed, was fixed with `eslint --fix` plus a limited patch on feature files, and then scoped lint and `npm run build` passed. Open blockers: `MR-CI-001` for pending pipelines, `MR-MUTATION-001` for separate merge approval, and `SEC-CRED-001` for raw credentials in existing old script/doc/CI surfaces.
+- 2026-06-18: Phase 5 started with user approval. After VPN activation, read-only GitLab API read back the backend/frontend projects, but both feature-branch queries returned `NO_OPEN_MR`. With separate approval, commits were pushed and backend/frontend MRs were created: backend `http://gitlab.example.invalid/corevia/market/-/merge_requests/46` and frontend `http://gitlab.example.invalid/corevia/nikplus-ui/-/merge_requests/2`. Readback showed both MRs are open, mergeable, conflict-free, and have no user notes, but pipelines are pending. Fresh local validation was run: OrderService and PaymentService builds passed; scoped frontend lint initially failed, was fixed with `eslint --fix` plus a limited patch on feature files, and then scoped lint and `npm run build` passed. Open blockers: `MR-CI-001` for pending pipelines, `MR-MUTATION-001` for separate merge approval, and `SEC-CRED-001` for raw credentials in existing old script/doc/CI surfaces.
 - 2026-06-19: Runtime/config feedback was closed. `ConfigLoaderExtension` no longer falls back to the wrong notification-service prefix/path when `CONFIG_CENTER_PREFIX`/`SECRET_STORE_PATH` is omitted, preserving appsettings/env fallback; it was bumped to `1.1.2` and bilingual README/spec docs were updated. The Kit counterpart was also synced in `corevia-kit` on branch `feature/kit-configloader-standalone-fallback` with commit `6e58d84`, and `Corevia.Kit.ConfigLoader.Core` was bumped to `1.0.1`; Kit push/MR still has a separate gate. Market `CacheExtension` was bumped to `1.1.0`, and Kit Cache counterparts (`Abstractions`, `Core`, `Providers.Memory`, `Providers.Redis`) were also bumped to `1.1.0`. Added `OrderService.Api/.env.example` for provider bootstrap and base URL fallbacks, and bumped OrderService runtime metadata to `1.2.11`. Consul was read back for payment/order and non-sensitive wallet top-up keys were upserted for order-service; final Consul readback for payment/order and Vault key inventory for phase-required keys returned `missing=none`. Payment does not use `EnsureCreatedAsync`, but create-database behavior is preserved with `CREATE DATABASE` + `MigrateAsync`; `EnsureCreatedAsync` was found only in BasketService, outside this MR scope. Readback after push showed backend pipeline `649` and frontend pipeline `647` still pending. Frontend merge must wait until backend merge and successful deploy.
-- 2026-06-21: [Historical — superseded 2026-08-28] Latest workspace state was checked: `corevia-market` was on `feature/migration-market` and `corevia-nikplus-ui` was on `feature/nikplus-market-payment-profile-ui-roadmap`. Blocker `NET-155-PEER-001` was resolved through Corevia Standard/Corevia Bridge and evidence exists. Server 155 WireGuard was up with private IP `10.77.0.28/32`, server 155 could reach the retired `10.78.0.2:8082` path, the registry compatibility proxy was verified as `10.78.0.2:8082 -> 10.78.0.2:8083`, and platform could probe `10.77.0.28:22`. Backend aggregate deploy was not done.
+- 2026-06-21: [Historical — superseded 2026-08-28] Latest workspace state was checked: `corevia-market` was on `feature/migration-market` and `corevia-nikplus-ui` was on `feature/nikplus-market-payment-profile-ui-roadmap`. Blocker `NET-155-PEER-001` was resolved through Corevia Standard/Corevia Bridge and evidence exists. Server 155 WireGuard was up with private IP `192.0.2.28/32`, server 155 could reach the retired `192.0.2.2:8082` path, the registry compatibility proxy was verified as `192.0.2.2:8082 -> 192.0.2.2:8083`, and platform could probe `192.0.2.28:22`. Backend aggregate deploy was not done.
 - 2026-06-21: Phase 5 continuation was constrained to CI/CD. Direct execution of `scripts/docker-deploy/deploy.sh` is drift for this phase. Deploy must use GitLab CI/CD build/deploy jobs; every backend service in the aggregate must be redeployed, not only changed services. If CI/CD has no single aggregate job, the plan must describe running all per-service manual deploy jobs in a safe order with private variable overrides, then stop before triggering any job.
 - 2026-06-21: After the MR pipeline failed because the previous branch carried a historical diff, the Phase 5 change was moved to clean branch `feature/backend-aggregate-ci` from the latest `develop`. A local archive of the previous branch preserves every commit. No aggregate pipeline or deploy has run yet.
-- 2026-06-21: [Historical — superseded 2026-08-28] The Phase 5 artifact target was recorded as platform Nexus repository `docker-internal-hosted`, endpoint `10.78.0.2:8082`, and namespace `corevia`. The active target is now `nexus.getcorevia.ir:8083/corevia/<service>:<version>`; credentials remain CI/runtime-only.
+- 2026-06-21: [Historical — superseded 2026-08-28] The Phase 5 artifact target was recorded as platform Nexus repository `docker-internal-hosted`, endpoint `192.0.2.2:8082`, and namespace `corevia`. The active target is now `nexus.example.invalid:8083/corevia/<service>:<version>`; credentials remain CI/runtime-only.
 - 2026-06-23: All 25 CI/Phase 5 continuation commits from `fix/docker-api-1-44` were fast-forwarded into `feature/market-payment-profile-roadmap`. A shared health gate was then added, validated, and pushed for all 12 deploy jobs so each service endpoint is checked from the target host and failures are blocking. Pipeline trigger and deploy retain separate gates.
-- 2026-06-23: MR 59 pipeline 696 failed both validation jobs before script execution with `runner_system_failure` because the runner Docker daemon could not resolve `nexus.getcorevia.ir`. The source-declared `10.78.0.2 nexus.getcorevia.ir` host alias was reconciled on platform-01, and real pulls of both the helper image and `alpine:ssh` passed; the next evidence commit retriggers the pipeline.
+- 2026-06-23: MR 59 pipeline 696 failed both validation jobs before script execution with `runner_system_failure` because the runner Docker daemon could not resolve `nexus.example.invalid`. The source-declared `192.0.2.2 nexus.example.invalid` host alias was reconciled on platform-01, and real pulls of both the helper image and `alpine:ssh` passed; the next evidence commit retriggers the pipeline.
 - 2026-06-23: The post-remediation rerun completed with jobs 6683, 6684, and 6685 all succeeding across validation/merge-check. The runner DNS/image blocker is closed. By CI contract, the 12 builds run only on `develop` after merge and are not created in the MR pipeline.
-- 2026-06-23: [Historical evidence] Develop pipeline 700 passed the registry TLS point but its first build then failed with `NU1301`; `NuGet.config` still used the public `87.107.8.155:8081/nuget-hosted` feed and Dockerfiles did not consume the `NUGET_SOURCE` build argument. Source and CI were then aligned to the private feed; the current canonical feed is `nexus.getcorevia.ir:8081/nuget-group`.
+- 2026-06-23: [Historical evidence] Develop pipeline 700 passed the registry TLS point but its first build then failed with `NU1301`; `NuGet.config` still used the public `198.51.100.155:8081/nuget-hosted` feed and Dockerfiles did not consume the `NUGET_SOURCE` build argument. Source and CI were then aligned to the private feed; the current canonical feed is `nexus.example.invalid:8081/nuget-group`.
 - 2026-06-27: Online-payment checkout smoke found blocker `CUST-BYPHONE-001`: BasketService reached CustomerService correctly, but `GET /v1/api/Customer/ByPhone/{phone}` blocked on full Sepidar customer hydration and exceeded the Basket customer-client timeout. Remediation is scoped to CustomerService `1.3.4`: default `fresh=false` phone lookup stays cache-backed and only explicit `fresh=true` may full-hydrate through SepidarGateway.
 
 Phase 5 user-reporting rule:
@@ -319,9 +319,9 @@ Current Critical Context:
 - The peer/network blocker is closed, but backend aggregate deploy and post-deploy health/smoke are still open.
 - The deploy path is GitLab CI/CD only. Direct local deploy script execution, direct SSH from the workspace, or `scripts/docker-deploy/deploy.sh` is forbidden for this step unless the user explicitly approves that exact path.
 - For the current continuation, creating a new Corevia Standard/Corevia Bridge pattern is not required unless the user explicitly asks for it.
-- Backend deploy in CI/CD must use the private server 155 route: `DEPLOY_SERVER=10.77.0.28`. Public `87.107.8.155` must not be the primary aggregate deploy target.
-- CI/CD registry must use the canonical endpoint: `REGISTRY=nexus.getcorevia.ir:8083`. Any active `10.78.0.2:8082`, `87.107.8.155:8082`, or `18882` reference is a blocker and must be removed before trigger.
-- The target repository in platform Nexus is `docker-internal-hosted` and the mandatory image namespace is `REGISTRY_NAMESPACE=corevia`. Final artifacts must be named `nexus.getcorevia.ir:8083/corevia/<service>:<version>`; `latest` is not allowed for this rollout.
+- Backend deploy in CI/CD must use the private server 155 route: `DEPLOY_SERVER=192.0.2.28`. Public `198.51.100.155` must not be the primary aggregate deploy target.
+- CI/CD registry must use the canonical endpoint: `REGISTRY=nexus.example.invalid:8083`. Any active `192.0.2.2:8082`, `198.51.100.155:8082`, or `18882` reference is a blocker and must be removed before trigger.
+- The target repository in platform Nexus is `docker-internal-hosted` and the mandatory image namespace is `REGISTRY_NAMESPACE=corevia`. Final artifacts must be named `nexus.example.invalid:8083/corevia/<service>:<version>`; `latest` is not allowed for this rollout.
 - Every backend aggregate service must be redeployed, even if only part of the source changed.
 - Frontend MR/merge/deploy is allowed only after successful backend aggregate deploy and auditable evidence.
 - The required CI history and the 12-job health gate are now part of the remote payment branch; the user's existing `scripts/otp-reader/read.sh` change remains separate.
@@ -331,7 +331,7 @@ Current Critical Context:
 Next Execution Step:
 - Create/read back the payment branch MR and follow its pipeline, fixing validation/build failures until it passes.
 - After the new MR is confirmed, delete previous remote branch `feature/migration-market` while retaining the local archive; do not merge.
-- After MR readback, request separate approval to trigger the aggregate pipeline with `BACKEND_AGGREGATE_DEPLOY=true`, `DEPLOY_SERVER=10.77.0.28`, `DEPLOY_SSH_USER=leader`, `REGISTRY=nexus.getcorevia.ir:8083`, and `REGISTRY_NAMESPACE=corevia`.
+- After MR readback, request separate approval to trigger the aggregate pipeline with `BACKEND_AGGREGATE_DEPLOY=true`, `DEPLOY_SERVER=192.0.2.28`, `DEPLOY_SSH_USER=leader`, `REGISTRY=nexus.example.invalid:8083`, and `REGISTRY_NAMESPACE=corevia`.
 - After the aggregate build succeeds, run the manual aggregate deploy under the deploy execution gate; it deploys services in the approved order and final smoke then runs automatically.
 - Real deploy requires separate approval and must happen through GitLab CI/CD, not a local deploy script.
 - Mandatory full backend aggregate redeploy service set: `identity-service`, `otp-service`, `notification-service`, `customer-service`, `catalog-service`, `basket-service`, `order-service`, `invoice-service`, `payment-service`, `gateway`, `sepidar-gateway`.
@@ -345,9 +345,9 @@ Continue in `/Volumes/Personal/Projects/corevia`.
 Only Phase 5 of this roadmap is active; do not rerun completed phases:
 corevia-market/docs/roadmaps/services/market-payment-profile-delivery-roadmap.md
 
-Start from `Current Critical Context` and `Next Execution Step`. The next action is only plan/dry-run for backend aggregate deploy to private target `10.77.0.28` with registry `nexus.getcorevia.ir:8083` and namespace `corevia`.
+Start from `Current Critical Context` and `Next Execution Step`. The next action is only plan/dry-run for backend aggregate deploy to private target `192.0.2.28` with registry `nexus.example.invalid:8083` and namespace `corevia`.
 
-Important: deploy must use GitLab CI/CD, and every backend aggregate service must be redeployed. Do not use `scripts/docker-deploy/deploy.sh`, direct SSH, or local deploy unless I explicitly approve that path. First provide only the CI/CD plan: jobs, manual deploy order, variable overrides `DEPLOY_SERVER=10.77.0.28` and `REGISTRY=nexus.getcorevia.ir:8083`, and health/smoke plan. Wait for approval before any mutation. Real deploy, pipeline/job trigger, push, merge, MR mutation, Consul/Vault/Nexus mutation, and destructive operations require separate approval. Do not create a new Corevia Standard/Corevia Bridge pattern unless I explicitly ask.
+Important: deploy must use GitLab CI/CD, and every backend aggregate service must be redeployed. Do not use `scripts/docker-deploy/deploy.sh`, direct SSH, or local deploy unless I explicitly approve that path. First provide only the CI/CD plan: jobs, manual deploy order, variable overrides `DEPLOY_SERVER=192.0.2.28` and `REGISTRY=nexus.example.invalid:8083`, and health/smoke plan. Wait for approval before any mutation. Real deploy, pipeline/job trigger, push, merge, MR mutation, Consul/Vault/Nexus mutation, and destructive operations require separate approval. Do not create a new Corevia Standard/Corevia Bridge pattern unless I explicitly ask.
 ```
 
 ### Phase 6 - Test Deploy and End-to-End Validation
@@ -362,7 +362,7 @@ Deliverables:
 - Defect loop report through final acceptance
 
 Tasks:
-- [ ] Publish or verify backend/frontend images/packages on canonical Nexus (`nexus.getcorevia.ir`, Docker `:8083`, NuGet `:8081`).
+- [ ] Publish or verify backend/frontend images/packages on canonical Nexus (`nexus.example.invalid`, Docker `:8083`, NuGet `:8081`).
 - [ ] Deploy backend to test and verify health/readiness.
 - [ ] Deploy frontend to test and verify user routes.
 - [ ] Test checkout with Decapost collect-on-delivery and online payment through result.
@@ -418,7 +418,7 @@ Requires explicit approval:
 - 2026-06-21: Added a short, plain-language reporting rule for Phase 5 approval requests and step-completion reports.
 - 2026-06-21: Cleaned up roadmap state; closed the Phase 4 frontend MR checkbox, marked Phase 5 as the only active phase, added a private backend aggregate deploy Next Execution Step, and shortened the empty-context prompt.
 - 2026-06-21: Constrained Phase 5 continuation to CI/CD; direct local deploy script execution is drift, and backend aggregate must redeploy every service through GitLab CI/CD.
-- 2026-06-21: Recorded latest Phase 5 state; the server 155 private peer blocker is closed and the next step is backend aggregate deploy through private `10.77.0.28`.
+- 2026-06-21: Recorded latest Phase 5 state; the server 155 private peer blocker is closed and the next step is backend aggregate deploy through private `192.0.2.28`.
 - 2026-06-18: Added backend wallet top-up idempotency remediation phase to fix `BE-MR-001` through shared CacheService, Consul/Vault-first loading, and the SepidarRest path.
 - 2026-06-18: Completed Phase 2 backend MR readiness assessment and moved the wallet top-up idempotency blocker to Phase 3.
 - 2026-06-18: Completed Phase 1 readiness and recorded Nexus target, branch state, and validation matrix evidence.

@@ -94,18 +94,18 @@
 - push مستقیم به `develop` باید همان gate حاکمیتی pre-build را قبل از هر build/deploy اجرا کند.
 - قبل از هر stage از نوع build/deploy باید یک governance gate اجرا شود و اگر version bump، docs update یا specs update لازم انجام نشده باشد کل pipeline را fail کند.
 - تغییرات repository-level در CI/workflow باید هم‌زمان با global specs و project version metadata به‌روزرسانی شوند.
-- imageهای job و service در CI باید از endpoint canonical خصوصی Nexus یعنی `nexus.getcorevia.ir:8083` استفاده کنند. مسیرهای بازنشسته `10.78.0.2:8082`، `87.107.8.155:8082` و `18882` ممنوع هستند.
+- imageهای job و service در CI باید از endpoint canonical خصوصی Nexus یعنی `nexus.example.invalid:8083` استفاده کنند. مسیرهای بازنشسته `192.0.2.2:8082`، `198.51.100.155:8082` و `18882` ممنوع هستند.
 - CI/CD NotificationService باید storage پایدار Push را mount کند؛ کلید Consul بر اساس customer/environment توسط workflow runtime-provider provision می‌شود و مسیر مشتری در deploy script hardcode نمی‌شود.
 - push مستقیم به `develop` باید وقتی انتشار مستندات خارج از این ریپو انجام می‌شود هم pipeline معتبر بسازد.
 - push مستقیم به `develop` نباید job انتشار مستندات را اجرا کند.
 - push مستقیم به `develop` که فایل‌های workflow سطح مخزن در GitLab را تغییر می‌دهد، می‌تواند build job سرویس‌های impacted را دوباره trigger کند تا بعد از fix شدن ruleهای CI، image تازه و قابل deploy سرویس‌ها همچنان ساخته شود.
 - jobهای اعتبارسنجی و deploy مربوط به Docusaurus ریشه باید تا زمان revert صریح این تعلیق موقت در pipeline و specs، در CI غایب بمانند.
 - فایل‌های سورس مستندات ریشه، تنظیمات Docusaurus و artifactهای `docs-site` نباید در زمان تعلیق حذف شوند.
-- referenceهای image در Docker برای سرویس‌های backend باید بدون scheme نوشته شوند. پیش‌فرض pull و push از رجیستری canonical داکر Nexus با آدرس `nexus.getcorevia.ir:8083` انجام می‌شود؛ `http://nexus.getcorevia.ir:8081` فقط برای UI/API نکسوس و endpointهای HTTP مثل NuGet استفاده می‌شود. نمونه‌ی قدیمی Nexus مشتری‌محور روی `87.107.8.155` (با هر پورتی) بازنشسته و دیگر در دسترس نیست.
+- referenceهای image در Docker برای سرویس‌های backend باید بدون scheme نوشته شوند. پیش‌فرض pull و push از رجیستری canonical داکر Nexus با آدرس `nexus.example.invalid:8083` انجام می‌شود؛ `http://nexus.example.invalid:8081` فقط برای UI/API نکسوس و endpointهای HTTP مثل NuGet استفاده می‌شود. نمونه‌ی قدیمی Nexus مشتری‌محور روی `198.51.100.155` (با هر پورتی) بازنشسته و دیگر در دسترس نیست.
 - Dockerfileهای backend باید build argument با نام `NUGET_SOURCE` داشته باشند و قبل از `dotnet restore` آن را روی `NuGet.config` مشترک اعمال کنند.
-- restore ریشه‌ی CI از `http://10.78.0.2:8081/repository/nuget-group/index.json` استفاده می‌کند — آی‌پی خصوصی خود هاست پلتفرم، نه hostname عمومی `nexus.getcorevia.ir`، چون job CI روی همون هاستی اجرا می‌شه که کانتینر Nexus روشه و hostname عمومی یه رفت‌وبرگشت اضافه‌ی hairpin NAT به همون ماشین تحمیل می‌کنه (به `docs/specs/changelog.md` بخش 0.6.43 مراجعه کنید). defaultهای build محلی (غیر CI)، که به `10.78.0.2` دسترسی ندارن، از endpoint عمومی Nexus NuGet استفاده می‌کنن: `http://nexus.getcorevia.ir:8081/repository/nuget-group/index.json`.
+- restore ریشه‌ی CI از `http://192.0.2.2:8081/repository/nuget-group/index.json` استفاده می‌کند — آی‌پی خصوصی خود هاست پلتفرم، نه hostname عمومی `nexus.example.invalid`، چون job CI روی همون هاستی اجرا می‌شه که کانتینر Nexus روشه و hostname عمومی یه رفت‌وبرگشت اضافه‌ی hairpin NAT به همون ماشین تحمیل می‌کنه (به `docs/specs/changelog.md` بخش 0.6.43 مراجعه کنید). defaultهای build محلی (غیر CI)، که به `192.0.2.2` دسترسی ندارن، از endpoint عمومی Nexus NuGet استفاده می‌کنن: `http://nexus.example.invalid:8081/repository/nuget-group/index.json`.
 - Dockerfileهای backend باید مرز cache مرحله restore را پایدار نگه دارند؛ قبل از `dotnet restore` فقط metadataهای solution/global و فایل‌های project کپی شوند و source کامل سرویس/shared فقط بعد از restore وارد image build شود.
-- Dockerfileهای backend و build argهای compose باید برای base imageها از argument مشترک `DOCKER_REGISTRY` با پیش‌فرض رجیستری داکر Nexus یعنی `nexus.getcorevia.ir:8083` استفاده کنند.
+- Dockerfileهای backend و build argهای compose باید برای base imageها از argument مشترک `DOCKER_REGISTRY` با پیش‌فرض رجیستری داکر Nexus یعنی `nexus.example.invalid:8083` استفاده کنند.
 - buildهای محلی repository باید از `global.json` پیروی کنند و خانواده SDK دات‌نت ۹ را استفاده کنند تا با imageهای SDK داکر هم‌راستا بمانند.
 
 - انتشار مستندات بخشی از قرارداد CI این ریپو نیست.

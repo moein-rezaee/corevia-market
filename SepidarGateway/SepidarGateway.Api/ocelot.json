@@ -5,7 +5,7 @@
       "UpstreamHttpMethod": [ "Get" ],
       "DownstreamPathTemplate": "/api/General/GenerationVersion",
       "DownstreamScheme": "http",
-      "DownstreamHostAndPorts": [{ "Host": "178.131.66.32", "Port": 7373 }],
+      "DownstreamHostAndPorts": [{ "Host": "198.51.100.32", "Port": 7373 }],
       "AuthenticationOptions": {
         "AuthenticationProviderKey": "Bearer",
         "AllowedScopes": [ "sepidar.common.read" ]
@@ -16,7 +16,7 @@
       "UpstreamHttpMethod": [ "Get" ],
       "DownstreamPathTemplate": "/api/IsAuthorized",
       "DownstreamScheme": "http",
-      "DownstreamHostAndPorts": [{ "Host": "178.131.66.32", "Port": 7373 }],
+      "DownstreamHostAndPorts": [{ "Host": "198.51.100.32", "Port": 7373 }],
       "AuthenticationOptions": {
         "AuthenticationProviderKey": "Bearer",
         "AllowedScopes": [ "sepidar.common.read" ]
@@ -27,7 +27,7 @@
       "UpstreamHttpMethod": [ "Get" ],
       "DownstreamPathTemplate": "/api/AdministrativeDivisions",
       "DownstreamScheme": "http",
-      "DownstreamHostAndPorts": [{ "Host": "178.131.66.32", "Port": 7373 }],
+      "DownstreamHostAndPorts": [{ "Host": "198.51.100.32", "Port": 7373 }],
       "AuthenticationOptions": {
         "AuthenticationProviderKey": "Bearer",
         "AllowedScopes": [ "sepidar.common.read" ]
@@ -38,7 +38,7 @@
       "UpstreamHttpMethod": [ "Get" ],
       "DownstreamPathTemplate": "/api/banks/",
       "DownstreamScheme": "http",
-      "DownstreamHostAndPorts": [{ "Host": "178.131.66.32", "Port": 7373 }],
+      "DownstreamHostAndPorts": [{ "Host": "198.51.100.32", "Port": 7373 }],
       "AuthenticationOptions": {
         "AuthenticationProviderKey": "Bearer",
         "AllowedScopes": [ "sepidar.common.read" ]
@@ -49,7 +49,7 @@
       "UpstreamHttpMethod": [ "Get" ],
       "DownstreamPathTemplate": "/api/BankAccounts",
       "DownstreamScheme": "http",
-      "DownstreamHostAndPorts": [{ "Host": "178.131.66.32", "Port": 7373 }],
+      "DownstreamHostAndPorts": [{ "Host": "198.51.100.32", "Port": 7373 }],
       "AuthenticationOptions": {
         "AuthenticationProviderKey": "Bearer",
         "AllowedScopes": [ "sepidar.common.read" ]
@@ -60,7 +60,7 @@
       "UpstreamHttpMethod": [ "Get" ],
       "DownstreamPathTemplate": "/api/Currencies",
       "DownstreamScheme": "http",
-      "DownstreamHostAndPorts": [{ "Host": "178.131.66.32", "Port": 7373 }],
+      "DownstreamHostAndPorts": [{ "Host": "198.51.100.32", "Port": 7373 }],
       "AuthenticationOptions": {
         "AuthenticationProviderKey": "Bearer",
         "AllowedScopes": [ "sepidar.catalog.read" ]
@@ -71,7 +71,7 @@
       "UpstreamHttpMethod": [ "Get" ],
       "DownstreamPathTemplate": "/api/Units",
       "DownstreamScheme": "http",
-      "DownstreamHostAndPorts": [{ "Host": "178.131.66.32", "Port": 7373 }],
+      "DownstreamHostAndPorts": [{ "Host": "198.51.100.32", "Port": 7373 }],
       "AuthenticationOptions": {
         "AuthenticationProviderKey": "Bearer",
         "AllowedScopes": [ "sepidar.catalog.read" ]
@@ -82,7 +82,7 @@
       "UpstreamHttpMethod": [ "Get" ],
       "DownstreamPathTemplate": "/api/SaleTypes",
       "DownstreamScheme": "http",
-      "DownstreamHostAndPorts": [{ "Host": "178.131.66.32", "Port": 7373 }],
+      "DownstreamHostAndPorts": [{ "Host": "198.51.100.32", "Port": 7373 }],
       "AuthenticationOptions": {
         "AuthenticationProviderKey": "Bearer",
         "AllowedScopes": [ "sepidar.catalog.read" ]
@@ -93,7 +93,7 @@
       "UpstreamHttpMethod": [ "Get" ],
       "DownstreamPathTemplate": "/api/PriceNoteItems",
       "DownstreamScheme": "http",
-      "DownstreamHostAndPorts": [{ "Host": "178.131.66.32", "Port": 7373 }],
+      "DownstreamHostAndPorts": [{ "Host": "198.51.100.32", "Port": 7373 }],
       "AuthenticationOptions": {
         "AuthenticationProviderKey": "Bearer",
         "AllowedScopes": [ "sepidar.catalog.read" ]
@@ -104,7 +104,7 @@
       "UpstreamHttpMethod": [ "Get" ],
       "DownstreamPathTemplate": "/api/properties",
       "DownstreamScheme": "http",
-      "DownstreamHostAndPorts": [{ "Host": "178.131.66.32", "Port": 7373 }],
+      "DownstreamHostAndPorts": [{ "Host": "198.51.100.32", "Port": 7373 }],
       "AuthenticationOptions": {
         "AuthenticationProviderKey": "Bearer",
         "AllowedScopes": [ "sepidar.catalog.read" ]
@@ -115,7 +115,7 @@
       "UpstreamHttpMethod": [ "Get" ],
       "DownstreamPathTemplate": "/api/Stocks",
       "DownstreamScheme": "http",
-      "DownstreamHostAndPorts": [{ "Host": "178.131.66.32", "Port": 7373 }],
+      "DownstreamHostAndPorts": [{ "Host": "198.51.100.32", "Port": 7373 }],
       "AuthenticationOptions": {
         "AuthenticationProviderKey": "Bearer",
         "AllowedScopes": [ "sepidar.catalog.read" ]
@@ -126,7 +126,7 @@
       "UpstreamHttpMethod": [ "Get" ],
       "DownstreamPathTemplate": "/api/Items",
       "DownstreamScheme": "http",
-      "DownstreamHostAndPorts": [{ "Host": "178.131.66.32", "Port": 7373 }],
+      "DownstreamHostAndPorts": [{ "Host": "198.51.100.32", "Port": 7373 }],
       "AuthenticationOptions": {
         "AuthenticationProviderKey": "Bearer",
         "AllowedScopes": [ "sepidar.catalog.read" ]
@@ -137,7 +137,7 @@
       "UpstreamHttpMethod": [ "Get" ],
       "DownstreamPathTemplate": "/api/Items/{itemID}/Image/",
       "DownstreamScheme": "http",
-      "DownstreamHostAndPorts": [{ "Host": "178.131.66.32", "Port": 7373 }],
+      "DownstreamHostAndPorts": [{ "Host": "198.51.100.32", "Port": 7373 }],
       "AuthenticationOptions": {
         "AuthenticationProviderKey": "Bearer",
         "AllowedScopes": [ "sepidar.catalog.read" ]
@@ -148,7 +148,7 @@
       "UpstreamHttpMethod": [ "Get" ],
       "DownstreamPathTemplate": "/api/Items/Inventories/",
       "DownstreamScheme": "http",
-      "DownstreamHostAndPorts": [{ "Host": "178.131.66.32", "Port": 7373 }],
+      "DownstreamHostAndPorts": [{ "Host": "198.51.100.32", "Port": 7373 }],
       "AuthenticationOptions": {
         "AuthenticationProviderKey": "Bearer",
         "AllowedScopes": [ "sepidar.catalog.read" ]
@@ -159,7 +159,7 @@
       "UpstreamHttpMethod": [ "Get" ],
       "DownstreamPathTemplate": "/api/CustomerGroupings",
       "DownstreamScheme": "http",
-      "DownstreamHostAndPorts": [{ "Host": "178.131.66.32", "Port": 7373 }],
+      "DownstreamHostAndPorts": [{ "Host": "198.51.100.32", "Port": 7373 }],
       "AuthenticationOptions": {
         "AuthenticationProviderKey": "Bearer",
         "AllowedScopes": [ "sepidar.customers.read" ]
@@ -170,7 +170,7 @@
       "UpstreamHttpMethod": [ "Get" ],
       "DownstreamPathTemplate": "/api/Customers",
       "DownstreamScheme": "http",
-      "DownstreamHostAndPorts": [{ "Host": "178.131.66.32", "Port": 7373 }],
+      "DownstreamHostAndPorts": [{ "Host": "198.51.100.32", "Port": 7373 }],
       "AuthenticationOptions": {
         "AuthenticationProviderKey": "Bearer",
         "AllowedScopes": [ "sepidar.customers.read" ]
@@ -181,7 +181,7 @@
       "UpstreamHttpMethod": [ "Get" ],
       "DownstreamPathTemplate": "/api/Customers/{CustomerID}",
       "DownstreamScheme": "http",
-      "DownstreamHostAndPorts": [{ "Host": "178.131.66.32", "Port": 7373 }],
+      "DownstreamHostAndPorts": [{ "Host": "198.51.100.32", "Port": 7373 }],
       "AuthenticationOptions": {
         "AuthenticationProviderKey": "Bearer",
         "AllowedScopes": [ "sepidar.customers.read" ]
@@ -192,7 +192,7 @@
       "UpstreamHttpMethod": [ "Post" ],
       "DownstreamPathTemplate": "/api/Customers",
       "DownstreamScheme": "http",
-      "DownstreamHostAndPorts": [{ "Host": "178.131.66.32", "Port": 7373 }],
+      "DownstreamHostAndPorts": [{ "Host": "198.51.100.32", "Port": 7373 }],
       "AuthenticationOptions": {
         "AuthenticationProviderKey": "Bearer",
         "AllowedScopes": [ "sepidar.customers.write" ]
@@ -203,7 +203,7 @@
       "UpstreamHttpMethod": [ "Put" ],
       "DownstreamPathTemplate": "/api/Customers/{CustomerID}",
       "DownstreamScheme": "http",
-      "DownstreamHostAndPorts": [{ "Host": "178.131.66.32", "Port": 7373 }],
+      "DownstreamHostAndPorts": [{ "Host": "198.51.100.32", "Port": 7373 }],
       "AuthenticationOptions": {
         "AuthenticationProviderKey": "Bearer",
         "AllowedScopes": [ "sepidar.customers.write" ]
@@ -214,7 +214,7 @@
       "UpstreamHttpMethod": [ "Get" ],
       "DownstreamPathTemplate": "/api/Quotations",
       "DownstreamScheme": "http",
-      "DownstreamHostAndPorts": [{ "Host": "178.131.66.32", "Port": 7373 }],
+      "DownstreamHostAndPorts": [{ "Host": "198.51.100.32", "Port": 7373 }],
       "AuthenticationOptions": {
         "AuthenticationProviderKey": "Bearer",
         "AllowedScopes": [ "sepidar.orders.read" ]
@@ -225,7 +225,7 @@
       "UpstreamHttpMethod": [ "Get" ],
       "DownstreamPathTemplate": "/api/Quotations/{id}",
       "DownstreamScheme": "http",
-      "DownstreamHostAndPorts": [{ "Host": "178.131.66.32", "Port": 7373 }],
+      "DownstreamHostAndPorts": [{ "Host": "198.51.100.32", "Port": 7373 }],
       "AuthenticationOptions": {
         "AuthenticationProviderKey": "Bearer",
         "AllowedScopes": [ "sepidar.orders.read" ]
@@ -236,7 +236,7 @@
       "UpstreamHttpMethod": [ "Delete" ],
       "DownstreamPathTemplate": "/api/Quotations/{id}",
       "DownstreamScheme": "http",
-      "DownstreamHostAndPorts": [{ "Host": "178.131.66.32", "Port": 7373 }],
+      "DownstreamHostAndPorts": [{ "Host": "198.51.100.32", "Port": 7373 }],
       "AuthenticationOptions": {
         "AuthenticationProviderKey": "Bearer",
         "AllowedScopes": [ "sepidar.orders.write" ]
@@ -247,7 +247,7 @@
       "UpstreamHttpMethod": [ "Post" ],
       "DownstreamPathTemplate": "/api/Quotations/",
       "DownstreamScheme": "http",
-      "DownstreamHostAndPorts": [{ "Host": "178.131.66.32", "Port": 7373 }],
+      "DownstreamHostAndPorts": [{ "Host": "198.51.100.32", "Port": 7373 }],
       "AuthenticationOptions": {
         "AuthenticationProviderKey": "Bearer",
         "AllowedScopes": [ "sepidar.orders.write" ]
@@ -258,7 +258,7 @@
       "UpstreamHttpMethod": [ "Post" ],
       "DownstreamPathTemplate": "/api/Quotations/Batch/",
       "DownstreamScheme": "http",
-      "DownstreamHostAndPorts": [{ "Host": "178.131.66.32", "Port": 7373 }],
+      "DownstreamHostAndPorts": [{ "Host": "198.51.100.32", "Port": 7373 }],
       "AuthenticationOptions": {
         "AuthenticationProviderKey": "Bearer",
         "AllowedScopes": [ "sepidar.orders.write" ]
@@ -269,7 +269,7 @@
       "UpstreamHttpMethod": [ "Post" ],
       "DownstreamPathTemplate": "/api/Quotations/{quotationID}/Close/",
       "DownstreamScheme": "http",
-      "DownstreamHostAndPorts": [{ "Host": "178.131.66.32", "Port": 7373 }],
+      "DownstreamHostAndPorts": [{ "Host": "198.51.100.32", "Port": 7373 }],
       "AuthenticationOptions": {
         "AuthenticationProviderKey": "Bearer",
         "AllowedScopes": [ "sepidar.orders.write" ]
@@ -280,7 +280,7 @@
       "UpstreamHttpMethod": [ "Post" ],
       "DownstreamPathTemplate": "/api/Quotations/{quotationID}/UnClose/",
       "DownstreamScheme": "http",
-      "DownstreamHostAndPorts": [{ "Host": "178.131.66.32", "Port": 7373 }],
+      "DownstreamHostAndPorts": [{ "Host": "198.51.100.32", "Port": 7373 }],
       "AuthenticationOptions": {
         "AuthenticationProviderKey": "Bearer",
         "AllowedScopes": [ "sepidar.orders.write" ]
@@ -291,7 +291,7 @@
       "UpstreamHttpMethod": [ "Post" ],
       "DownstreamPathTemplate": "/api/Quotations/Close/Batch",
       "DownstreamScheme": "http",
-      "DownstreamHostAndPorts": [{ "Host": "178.131.66.32", "Port": 7373 }],
+      "DownstreamHostAndPorts": [{ "Host": "198.51.100.32", "Port": 7373 }],
       "AuthenticationOptions": {
         "AuthenticationProviderKey": "Bearer",
         "AllowedScopes": [ "sepidar.orders.write" ]
@@ -302,7 +302,7 @@
       "UpstreamHttpMethod": [ "Post" ],
       "DownstreamPathTemplate": "/api/Quotations/UnClose/Batch",
       "DownstreamScheme": "http",
-      "DownstreamHostAndPorts": [{ "Host": "178.131.66.32", "Port": 7373 }],
+      "DownstreamHostAndPorts": [{ "Host": "198.51.100.32", "Port": 7373 }],
       "AuthenticationOptions": {
         "AuthenticationProviderKey": "Bearer",
         "AllowedScopes": [ "sepidar.orders.write" ]
@@ -313,7 +313,7 @@
       "UpstreamHttpMethod": [ "Post" ],
       "DownstreamPathTemplate": "/api/Quotations/Delete/Batch",
       "DownstreamScheme": "http",
-      "DownstreamHostAndPorts": [{ "Host": "178.131.66.32", "Port": 7373 }],
+      "DownstreamHostAndPorts": [{ "Host": "198.51.100.32", "Port": 7373 }],
       "AuthenticationOptions": {
         "AuthenticationProviderKey": "Bearer",
         "AllowedScopes": [ "sepidar.orders.write" ]
@@ -324,7 +324,7 @@
       "UpstreamHttpMethod": [ "Get" ],
       "DownstreamPathTemplate": "/api/invoices/",
       "DownstreamScheme": "http",
-      "DownstreamHostAndPorts": [{ "Host": "178.131.66.32", "Port": 7373 }],
+      "DownstreamHostAndPorts": [{ "Host": "198.51.100.32", "Port": 7373 }],
       "AuthenticationOptions": {
         "AuthenticationProviderKey": "Bearer",
         "AllowedScopes": [ "sepidar.invoices.read" ]
@@ -335,7 +335,7 @@
       "UpstreamHttpMethod": [ "Get" ],
       "DownstreamPathTemplate": "/api/invoices/{id}",
       "DownstreamScheme": "http",
-      "DownstreamHostAndPorts": [{ "Host": "178.131.66.32", "Port": 7373 }],
+      "DownstreamHostAndPorts": [{ "Host": "198.51.100.32", "Port": 7373 }],
       "AuthenticationOptions": {
         "AuthenticationProviderKey": "Bearer",
         "AllowedScopes": [ "sepidar.invoices.read" ]
@@ -346,7 +346,7 @@
       "UpstreamHttpMethod": [ "Post" ],
       "DownstreamPathTemplate": "/api/invoices/",
       "DownstreamScheme": "http",
-      "DownstreamHostAndPorts": [{ "Host": "178.131.66.32", "Port": 7373 }],
+      "DownstreamHostAndPorts": [{ "Host": "198.51.100.32", "Port": 7373 }],
       "AuthenticationOptions": {
         "AuthenticationProviderKey": "Bearer",
         "AllowedScopes": [ "sepidar.invoices.write" ]
@@ -357,7 +357,7 @@
       "UpstreamHttpMethod": [ "Post" ],
       "DownstreamPathTemplate": "/api/Invoices/Batch/",
       "DownstreamScheme": "http",
-      "DownstreamHostAndPorts": [{ "Host": "178.131.66.32", "Port": 7373 }],
+      "DownstreamHostAndPorts": [{ "Host": "198.51.100.32", "Port": 7373 }],
       "AuthenticationOptions": {
         "AuthenticationProviderKey": "Bearer",
         "AllowedScopes": [ "sepidar.invoices.write" ]
@@ -368,7 +368,7 @@
       "UpstreamHttpMethod": [ "Post" ],
       "DownstreamPathTemplate": "/api/Invoices/BasedOnQuotation/",
       "DownstreamScheme": "http",
-      "DownstreamHostAndPorts": [{ "Host": "178.131.66.32", "Port": 7373 }],
+      "DownstreamHostAndPorts": [{ "Host": "198.51.100.32", "Port": 7373 }],
       "AuthenticationOptions": {
         "AuthenticationProviderKey": "Bearer",
         "AllowedScopes": [ "sepidar.invoices.write" ]
@@ -379,7 +379,7 @@
       "UpstreamHttpMethod": [ "Post" ],
       "DownstreamPathTemplate": "/api/Receipts/",
       "DownstreamScheme": "http",
-      "DownstreamHostAndPorts": [{ "Host": "178.131.66.32", "Port": 7373 }],
+      "DownstreamHostAndPorts": [{ "Host": "198.51.100.32", "Port": 7373 }],
       "AuthenticationOptions": {
         "AuthenticationProviderKey": "Bearer",
         "AllowedScopes": [ "sepidar.invoices.write" ]
@@ -390,7 +390,7 @@
       "UpstreamHttpMethod": [ "Post" ],
       "DownstreamPathTemplate": "/api/Receipts/BasedOnInvoice/",
       "DownstreamScheme": "http",
-      "DownstreamHostAndPorts": [{ "Host": "178.131.66.32", "Port": 7373 }],
+      "DownstreamHostAndPorts": [{ "Host": "198.51.100.32", "Port": 7373 }],
       "AuthenticationOptions": {
         "AuthenticationProviderKey": "Bearer",
         "AllowedScopes": [ "sepidar.invoices.write" ]

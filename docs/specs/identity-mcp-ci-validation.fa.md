@@ -19,9 +19,9 @@
 
 ## Configuration
 
-این Job از Image `nexus.getcorevia.ir:8083/dotnet/sdk:9.0` استفاده می‌کند و از طریق `.ci/create-nuget-config.sh` یک تنظیمات NuGet محلی برای همان Job می‌سازد. Job با تغییر Runtime MCP و Application، زیرساخت، Bootstrap مشترک، Solution یا قرارداد CI مستقیم آن اجرا می‌شود.
+این Job از Image `nexus.example.invalid:8083/dotnet/sdk:9.0` استفاده می‌کند و از طریق `.ci/create-nuget-config.sh` یک تنظیمات NuGet محلی برای همان Job می‌سازد. Job با تغییر Runtime MCP و Application، زیرساخت، Bootstrap مشترک، Solution یا قرارداد CI مستقیم آن اجرا می‌شود.
 
-Gate مکمل Standard از Image نسخه‌دار داخلی `nexus.getcorevia.ir:8083/corevia/bootstrap-installer-ci:1.0.0` استفاده می‌کند. این Image Ruby، Git، گواهی‌های CA و .NET SDK را تأمین می‌کند و به Image عمومی mirrorنشده‌ی `ruby:*` یا نصب Runtime با APT/اینترنت در زمان Pipeline وابسته نیست. Checkout نسخه pin‌شده Standards از مسیر HTTP داخلی GitLab پلتفرم (`http://10.78.0.2:8088`) و با GitLab Job Token انجام می‌شود؛ Runner برای این Checkout از Hostname عمومی GitLab استفاده نمی‌کند.
+Gate مکمل Standard از Image نسخه‌دار داخلی `nexus.example.invalid:8083/corevia/bootstrap-installer-ci:1.0.0` استفاده می‌کند. این Image Ruby، Git، گواهی‌های CA و .NET SDK را تأمین می‌کند و به Image عمومی mirrorنشده‌ی `ruby:*` یا نصب Runtime با APT/اینترنت در زمان Pipeline وابسته نیست. Checkout نسخه pin‌شده Standards از مسیر HTTP داخلی GitLab پلتفرم (`http://192.0.2.2:8088`) و با GitLab Job Token انجام می‌شود؛ Runner برای این Checkout از Hostname عمومی GitLab استفاده نمی‌کند.
 
 ## Run / Usage
 
@@ -59,7 +59,7 @@ dotnet test IdentityService/IdentityService.Mcp.Tests/IdentityService.Mcp.Tests.
 
 - 2026-08-29: ثبت Gate هدفمند CI برای Runtime MCP Identity و قرارداد حاکمیت سطح مخزن.
 - 2026-08-29: Job اعتبارسنجی Standard به Image نسخه‌دار داخلی Corevia منتقل شد، چون مسیر Image عمومی `ruby:*` در Registry پلتفرم منتشر نشده است.
-- 2026-08-29: Checkout نسخه pin‌شده Standards به مسیر HTTP داخلی GitLab پلتفرم (`10.78.0.2:8088`) و GitLab Job Token منتقل شد، چون Runner نمی‌تواند برای این Checkout از Hostname عمومی GitLab استفاده کند.
+- 2026-08-29: Checkout نسخه pin‌شده Standards به مسیر HTTP داخلی GitLab پلتفرم (`192.0.2.2:8088`) و GitLab Job Token منتقل شد، چون Runner نمی‌تواند برای این Checkout از Hostname عمومی GitLab استفاده کند.
 - 2026-08-29: Validator استاندارد به‌صورت صریح با Bash اجرا می‌شود، چون قرارداد آن از `pipefail` استفاده می‌کند و با `sh` سازگار نیست.
 
 ## Ownership

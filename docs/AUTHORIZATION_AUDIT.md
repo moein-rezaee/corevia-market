@@ -219,7 +219,7 @@ All services have dedicated M2M client credentials configured in `.env`:
 # BasketService/BasketService.Api/.env
 IDENTITY_BASE_URL=http://identity-service:5270
 SERVICE_AUTH_CLIENT_ID=basket-service
-SERVICE_AUTH_CLIENT_SECRET=bas-s3cr3t-k3y-f0r-m2m-auth-2024
+SERVICE_AUTH_CLIENT_SECRET=<REDACTED_SECRET>
 ```
 
 ---
@@ -341,7 +341,7 @@ PaymentService
    
    # Try to access admin-only endpoint (should fail)
    POST http://catalog-service:5267/v1/api/Item
-   Authorization: Bearer {user_token}
+   Authorization: Bearer <REDACTED_TOKEN>}
    # Expected: 403 Forbidden
    ```
 
@@ -351,11 +351,11 @@ PaymentService
    POST http://identity-service:5270/oidc/token
    grant_type=client_credentials
    client_id=basket-service
-   client_secret=bas-s3cr3t-k3y-f0r-m2m-auth-2024
+   client_secret=<REDACTED_SECRET>
    
    # Use token to access customer service
    GET http://customer-service:5265/v1/api/Customer/{id}
-   Authorization: Bearer {m2m_token}
+   Authorization: Bearer <REDACTED_TOKEN>}
     # Expected: 200 OK (if scope includes customer.read)
    ```
 

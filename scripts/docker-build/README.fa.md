@@ -18,8 +18,8 @@
 - نام‌ها و قراردادهای فنی بدون تغییر در ترجمه نگه داشته می‌شوند.
 - لیست سرویس‌های پشتیبانی‌شده باید با `scripts/docker-build/build.sh` هم‌راستا بماند.
 
-- مقصد canonical رجیستری خصوصی `nexus.getcorevia.ir:8083` است.
-- مقصد پیش‌فرض NuGet برابر `http://nexus.getcorevia.ir:8081/repository/nuget-group/index.json` است.
+- مقصد canonical رجیستری خصوصی `nexus.example.invalid:8083` است.
+- مقصد پیش‌فرض NuGet برابر `http://nexus.example.invalid:8081/repository/nuget-group/index.json` است.
 - برای restore خصوصی، `NEXUS_USER` و `NEXUS_PASSWORD` باید فقط در runtime تنظیم شوند.
 - `NuGet.config` ردیابی‌شده credential ندارد؛ build با BuildKit آن را به‌صورت secret موقت دریافت می‌کند.
 

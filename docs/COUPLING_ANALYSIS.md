@@ -46,7 +46,7 @@ Analyze critical and medium cross-service coupling issues that increase architec
 
 ### 1. PaymentService → OrderService (WRITE)
 
-**Location:** [corevia-payment: PaymentService.Application/.../VerifyPaymentCommandHandler.cs](https://gitlab.getcorevia.ir/corevia/payment/-/blob/develop/PaymentService.Application/Features/Payments/Commands/Verify/VerifyPaymentCommandHandler.cs)
+**Location:** [corevia-payment: PaymentService.Application/.../VerifyPaymentCommandHandler.cs](https://gitlab.example.invalid/corevia/payment/-/blob/develop/PaymentService.Application/Features/Payments/Commands/Verify/VerifyPaymentCommandHandler.cs)
 
 **Type:** Service orchestration (WRITE operation)
 
@@ -74,7 +74,7 @@ var order = await _orderService.GetOrderByIdAsync(orderId);
 
 ### 2. PaymentService → InvoiceService (WRITE)
 
-**Location:** [corevia-payment: PaymentService.Application/.../VerifyPaymentCommandHandler.cs](https://gitlab.getcorevia.ir/corevia/payment/-/blob/develop/PaymentService.Application/Features/Payments/Commands/Verify/VerifyPaymentCommandHandler.cs)
+**Location:** [corevia-payment: PaymentService.Application/.../VerifyPaymentCommandHandler.cs](https://gitlab.example.invalid/corevia/payment/-/blob/develop/PaymentService.Application/Features/Payments/Commands/Verify/VerifyPaymentCommandHandler.cs)
 
 **Type:** Service orchestration (WRITE operation)
 

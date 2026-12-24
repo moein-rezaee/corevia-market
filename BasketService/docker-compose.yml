@@ -1,12 +1,12 @@
 services:
   basketservice:
-    image: ${REGISTRY:-nexus.getcorevia.ir:8083}/basket-service:${BASKET_APP_VERSION:-0.0.0}
+    image: ${REGISTRY:-nexus.example.invalid:8083}/basket-service:${BASKET_APP_VERSION:-0.0.0}
     container_name: basket-service
     build:
       context: ..
       dockerfile: BasketService/BasketService.Api/Dockerfile
       args:
-        DOCKER_REGISTRY: ${REGISTRY:-nexus.getcorevia.ir:8083}
+        DOCKER_REGISTRY: ${REGISTRY:-nexus.example.invalid:8083}
       secrets:
         - nuget_config
     env_file:

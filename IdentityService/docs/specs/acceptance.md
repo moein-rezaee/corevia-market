@@ -8,7 +8,7 @@
 
 ## Corevia MCP Standard Mapping
 
-The reusable MCP acceptance baseline is defined by [Corevia MCP Acceptance A01–A16](https://gitlab.getcorevia.ir/corevia/standards/-/blob/main/docs/specs/mcp/acceptance.md). This file keeps the Identity-specific executable scenarios and maps them to that baseline; it must not weaken or replace the generic negative requirements. The machine-readable profile is [`.corevia/mcp/identity-service.yaml`](../../../.corevia/mcp/identity-service.yaml), validated through [the Identity MCP contract values](../../../.corevia/operations/identity-service-mcp-contract.values.yaml).
+The reusable MCP acceptance baseline is defined by [Corevia MCP Acceptance A01–A16](https://gitlab.example.invalid/corevia/standards/-/blob/main/docs/specs/mcp/acceptance.md). This file keeps the Identity-specific executable scenarios and maps them to that baseline; it must not weaken or replace the generic negative requirements. The machine-readable profile is [`.corevia/mcp/identity-service.yaml`](../../../.corevia/mcp/identity-service.yaml), validated through [the Identity MCP contract values](../../../.corevia/operations/identity-service-mcp-contract.values.yaml).
 
 ## Scenario 0: Customer Session Lifetime
 - Given a customer has completed OTP verification

@@ -39,7 +39,7 @@
   - نسخه سرویس و env اصلی از `0.1.18` به `0.1.23` افزایش یافت.
 
 - بسته‌بندی Docker سرویس DidarSyncService با الگوی Nexus ریپو هم‌راستا شد:
-  - imageهای پایه build و runtime به `${DOCKER_REGISTRY}/dotnet/*:9.0` با مقدار پیش‌فرض رجیستری داخلی Nexus یعنی `87.107.8.155:8084` تغییر کردند.
+  - imageهای پایه build و runtime به `${DOCKER_REGISTRY}/dotnet/*:9.0` با مقدار پیش‌فرض رجیستری داخلی Nexus یعنی `198.51.100.155:8084` تغییر کردند.
   - restore ابتدا `NuGet.config` را کپی می‌کند، source با build arg `NUGET_SOURCE` برای `NexusHosted` به‌روز می‌شود و restore با `--configfile ./NuGet.config` اجرا می‌شود.
   - build argهای `DOCKER_REGISTRY` و `NUGET_SOURCE` به Docker Compose اضافه شدند.
   - پورت runtime کانتینر، exposed port، نگاشت compose و healthcheck روی `5276` هم‌راستا شدند.

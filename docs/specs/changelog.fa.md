@@ -59,14 +59,14 @@
 - `backups/SECRET_INVENTORY_README.md` از HEAD حذف شد: این فایل حدود ۶۰ secret واقعی و plaintext از runtime (رمزهای Postgres/Redis/RabbitMQ/SQL Server، `JWT_SECRET` سراسری، M2M client secret هر سرویس، توکن‌های Consul/Vault، credential پذیرنده‌ی Sep، کلیدهای API ووکامرس، کلیدهای VAPID، توکن بات روبیکا) داشت که از ۲۰۲۶-۰۵-۰۲ commit شده بود. هر credential که توش لیست شده باید compromised در نظر گرفته و rotate بشه؛ این تغییر فقط از HEAD حذفش می‌کنه، نه از تاریخچه‌ی git.
 
 ## 0.6.44 (2026-09-19)
-- Nexus مشتری‌محور مرده (`87.107.8.155`، سابقاً `srv-nikplus-155`، عدم دسترسی روی پورت‌های ۸۰۸۱/۸۰۸۲/۸۰۸۳/۸۰۸۴ تأیید شد) از defaultهای فعال سورس حذف شد: defaultهای `docker-compose.yml` و build-arg مربوط به `Dockerfile` در `WooSyncService`/`DidarSyncService`، `scripts/docker-build/README.md`، `scripts/docker-deploy/README.md`، `scripts/nexus-image-retention/README.md`/`.fa.md` و `README.md` ریشه، الان به‌صورت پیش‌فرض `nexus.getcorevia.ir:8083` (داکر) / `:8081` (NuGet، raw) هستن. `docs/specs/contracts.md`/`.fa.md` و `docs/specs/acceptance.md`/`.fa.md` هم به‌روزرسانی شدن چون هنوز آدرس مرده رو به‌عنوان default canonical اعلام می‌کردن.
+- Nexus مشتری‌محور مرده (`198.51.100.155`، سابقاً `srv-nikplus-155`، عدم دسترسی روی پورت‌های ۸۰۸۱/۸۰۸۲/۸۰۸۳/۸۰۸۴ تأیید شد) از defaultهای فعال سورس حذف شد: defaultهای `docker-compose.yml` و build-arg مربوط به `Dockerfile` در `WooSyncService`/`DidarSyncService`، `scripts/docker-build/README.md`، `scripts/docker-deploy/README.md`، `scripts/nexus-image-retention/README.md`/`.fa.md` و `README.md` ریشه، الان به‌صورت پیش‌فرض `nexus.example.invalid:8083` (داکر) / `:8081` (NuGet، raw) هستن. `docs/specs/contracts.md`/`.fa.md` و `docs/specs/acceptance.md`/`.fa.md` هم به‌روزرسانی شدن چون هنوز آدرس مرده رو به‌عنوان default canonical اعلام می‌کردن.
 - چند بخش/جدول duplicate کهنه که از ویرایش‌های ناقص قبلی باقی مونده بودن حذف شدن (بخش «Image publishing» و مثال خراب `daemon.json` توی `README.md` ریشه؛ جدول Environment Variables توی `scripts/docker-build/README.md`؛ جدول‌های Options/Environment Variables و یه بلاک مثال خروجی توی `scripts/docker-deploy/README.md`) که defaultهای قدیمی و مرده دقیقاً بالای نسخه‌ی از قبل اصلاح‌شده نشسته بودن.
-- خط «پیش‌فرض‌های CI ریشه و build محلی» توی `docs/specs/contracts.md`/`.fa.md` اصلاح شد که هم هاست هم اسم repository (`nuget-hosted`) اشتباه رو نگه داشته بود — مقدار واقعی فعلی `NUGET_SOURCE` ریشه‌ی `.gitlab-ci.yml` طبق فیکس hairpin-NAT بخش 0.6.43 برابر `http://10.78.0.2:8081/repository/nuget-group/index.json` است. defaultهای build-arg مربوط به `NUGET_SOURCE` خودِ `WooSyncService`/`DidarSyncService` مسیر جدا و متاثرنشده‌ای هستن (اونا از طریق `scripts/docker-build/build.sh` با آرگومان صریح `--network host` build می‌شن، نه همون job مدیریت‌شده با `image:` که 0.6.43 فیکسش کرد)؛ اشاره‌ی default fallback اونا به `nexus.getcorevia.ir:8081` هنوز قطعاً نسبت به `87.107.8.155` مرده یه بهبوده، ولی روی pipeline واقعی برای همین علامت hairpin هم‌هاست تست نشده و باید دیده‌بانی بشه.
-- رفرنس‌های Consul/Vault به `87.107.8.155` (پورت‌های ۸۵۰۰/۸۲۰۰) و `DEPLOY_SERVER=87.107.8.155` دست‌نخورده موندن — اون سرور برای اون مقاصد هنوز زنده‌ست؛ فقط سرویس Nexus مرده‌ش scope این تغییر بود. رکوردهای تاریخی/تاریخ‌دار (خودِ `docs/specs/changelog.md`، `docs/BASKET_1.0.11_DEPLOYMENT.md`، ورودی‌های roadmap با برچسب «Historical»/«superseded»، evidence نگه‌داشته‌شده‌ی صریح توی `docs/specs/market-payment-profile-delivery-readiness.md`/`.fa.md`) دست‌نخورده باقی موندن.
+- خط «پیش‌فرض‌های CI ریشه و build محلی» توی `docs/specs/contracts.md`/`.fa.md` اصلاح شد که هم هاست هم اسم repository (`nuget-hosted`) اشتباه رو نگه داشته بود — مقدار واقعی فعلی `NUGET_SOURCE` ریشه‌ی `.gitlab-ci.yml` طبق فیکس hairpin-NAT بخش 0.6.43 برابر `http://192.0.2.2:8081/repository/nuget-group/index.json` است. defaultهای build-arg مربوط به `NUGET_SOURCE` خودِ `WooSyncService`/`DidarSyncService` مسیر جدا و متاثرنشده‌ای هستن (اونا از طریق `scripts/docker-build/build.sh` با آرگومان صریح `--network host` build می‌شن، نه همون job مدیریت‌شده با `image:` که 0.6.43 فیکسش کرد)؛ اشاره‌ی default fallback اونا به `nexus.example.invalid:8081` هنوز قطعاً نسبت به `198.51.100.155` مرده یه بهبوده، ولی روی pipeline واقعی برای همین علامت hairpin هم‌هاست تست نشده و باید دیده‌بانی بشه.
+- رفرنس‌های Consul/Vault به `198.51.100.155` (پورت‌های ۸۵۰۰/۸۲۰۰) و `DEPLOY_SERVER=198.51.100.155` دست‌نخورده موندن — اون سرور برای اون مقاصد هنوز زنده‌ست؛ فقط سرویس Nexus مرده‌ش scope این تغییر بود. رکوردهای تاریخی/تاریخ‌دار (خودِ `docs/specs/changelog.md`، `docs/BASKET_1.0.11_DEPLOYMENT.md`، ورودی‌های roadmap با برچسب «Historical»/«superseded»، evidence نگه‌داشته‌شده‌ی صریح توی `docs/specs/market-payment-profile-delivery-readiness.md`/`.fa.md`) دست‌نخورده باقی موندن.
 - `validate:change-policy` برای هر تغییر implementation در `WooSyncService`/`DidarSyncService` (شامل `Dockerfile`/`docker-compose.yml`) یه version-source bump می‌خواد. `WOOSYNC_APP_VERSION` توی `WooSyncService.Api/.env` به `1.5.52` و `Version` توی `.csproj` به `1.5.57`، و `DIDARSYNC_APP_VERSION`/`Version` توی `DidarSyncService.Api/.env`/`.csproj` به `0.1.29` افزایش یافت.
 
 ## 0.6.43 (2026-09-18)
-- یه خطای ۴۰۱ NuGet (`NU1301`) پایدار و متناوب روی restore پکیج‌های زنده/غیرکش‌شده در CI رفع شد، که با ابزار تشخیصی read-only مربوط به source-bridge (`host-ssh.preflight`) روی `platform-01` root-cause شد: کانتینر Nexus واقعاً روی همون سروری اجرا میشه که تنها runner فعال با تگ `docker` (`corevia-platform-01-docker`، `10.78.0.2`) روشه، ولی `NUGET_SOURCE` توی `.gitlab-ci.yml` از hostname عمومی (`nexus.getcorevia.ir`) استفاده می‌کرد که به bastion وی‌پی‌ان (`10.78.0.1`) resolve میشه — یعنی هر restore مجبور بود یه رفت‌وبرگشت اضافه (hairpin NAT) به همون ماشین خودش انجام بده. پکیج‌های کش‌شده هیچ‌وقت این مشکل رو نشون نمی‌دادن (نیازی به رفت‌وبرگشت زنده نداشتن)؛ یه پکیج واقعاً کش‌نشده همیشه این مشکل رو نشون می‌داد. `NUGET_SOURCE` به `http://10.78.0.2:8081/...` تغییر کرد — آی‌پی خصوصی خود سرور پلتفرم، نه `localhost` که تلاش اول ازش استفاده کرد و باعث شکست `validate:identity-mcp-runtime` شد (یه job مدیریت‌شده با `image:` که namespace شبکه ایزوله خودش رو داره، برخلاف job های build سرویس که با `docker build --network host` اجرا میشن و توشون `localhost` درست کار می‌کرد). `10.78.0.2` از هر دو مدل اجرا قابل‌دسترسیه.
+- یه خطای ۴۰۱ NuGet (`NU1301`) پایدار و متناوب روی restore پکیج‌های زنده/غیرکش‌شده در CI رفع شد، که با ابزار تشخیصی read-only مربوط به source-bridge (`host-ssh.preflight`) روی `platform-01` root-cause شد: کانتینر Nexus واقعاً روی همون سروری اجرا میشه که تنها runner فعال با تگ `docker` (`corevia-platform-01-docker`، `192.0.2.2`) روشه، ولی `NUGET_SOURCE` توی `.gitlab-ci.yml` از hostname عمومی (`nexus.example.invalid`) استفاده می‌کرد که به bastion وی‌پی‌ان (`192.0.2.1`) resolve میشه — یعنی هر restore مجبور بود یه رفت‌وبرگشت اضافه (hairpin NAT) به همون ماشین خودش انجام بده. پکیج‌های کش‌شده هیچ‌وقت این مشکل رو نشون نمی‌دادن (نیازی به رفت‌وبرگشت زنده نداشتن)؛ یه پکیج واقعاً کش‌نشده همیشه این مشکل رو نشون می‌داد. `NUGET_SOURCE` به `http://192.0.2.2:8081/...` تغییر کرد — آی‌پی خصوصی خود سرور پلتفرم، نه `localhost` که تلاش اول ازش استفاده کرد و باعث شکست `validate:identity-mcp-runtime` شد (یه job مدیریت‌شده با `image:` که namespace شبکه ایزوله خودش رو داره، برخلاف job های build سرویس که با `docker build --network host` اجرا میشن و توشون `localhost` درست کار می‌کرد). `192.0.2.2` از هر دو مدل اجرا قابل‌دسترسیه.
 - از طریق لیست runner ها (`GET /runners`) تایید شد که تنها runner دیگه با تگ `docker` غیرفعال/stale هست، پس این تغییر ریسک اشتباه‌مسیریابی build روی یه سرور دیگه رو نداره.
 - metadata نسخه package ریشه به `1.0.49` افزایش یافت.
 
@@ -86,7 +86,7 @@
 - metadata نسخه package ریشه به `1.0.46` افزایش یافت.
 
 ## 0.6.28 (2026-09-03)
-- مسیر SSH تحویل بک‌اند در CI به آدرس قابل‌دسترسی NetBird برای سرور ۱۵۵ یعنی `100.79.131.7` منتقل شد؛ آدرس عمومی از runner timeout می‌شد.
+- مسیر SSH تحویل بک‌اند در CI به آدرس قابل‌دسترسی NetBird برای سرور ۱۵۵ یعنی `192.0.2.7` منتقل شد؛ آدرس عمومی از runner timeout می‌شد.
 - endpointهای عمومی سرویس‌ها بدون تغییر ماندند و این اصلاح فقط مسیر runner تا میزبان deploy را درست می‌کند.
 - metadata نسخه package ریشه به `1.0.45` افزایش یافت.
 
@@ -97,12 +97,12 @@
 
 ## 0.6.26 (2026-09-03)
 - jobهای deploy بک‌اند تغییر کردند تا image دقیق ساخته‌شده در job متناظر build را به‌صورت artifact موقت منتقل کنند و قبل از اجرای Compose روی سرور ۱۵۵ load کنند.
-- وابستگی deploy production به دسترسی سرور به endpoint داکر Nexus حذف شد؛ build و publish همچنان از `nexus.getcorevia.ir:8083` و NuGet از `nexus.getcorevia.ir:8081` استفاده می‌کنند.
+- وابستگی deploy production به دسترسی سرور به endpoint داکر Nexus حذف شد؛ build و publish همچنان از `nexus.example.invalid:8083` و NuGet از `nexus.example.invalid:8081` استفاده می‌کنند.
 - metadata نسخه package ریشه به `1.0.43` افزایش یافت.
 
 ## 0.6.25 (2026-08-28)
-- imageهای job و service در CI، defaultهای build/publish/deploy داکر، fallbackهای Compose/Dockerfile و sourceهای NuGet مارکت با مسیرهای canonical Nexus هم‌راستا شدند: داکر `nexus.getcorevia.ir:8083` و NuGet روی `nexus.getcorevia.ir:8081`.
-- referenceهای فعال مسیرهای بازنشسته `10.78.0.2:8082`، `87.107.8.155:8082` و `18882` از مسیر تحویل مارکت حذف شدند.
+- imageهای job و service در CI، defaultهای build/publish/deploy داکر، fallbackهای Compose/Dockerfile و sourceهای NuGet مارکت با مسیرهای canonical Nexus هم‌راستا شدند: داکر `nexus.example.invalid:8083` و NuGet روی `nexus.example.invalid:8081`.
+- referenceهای فعال مسیرهای بازنشسته `192.0.2.2:8082`، `198.51.100.155:8082` و `18882` از مسیر تحویل مارکت حذف شدند.
 - credentialهای ذخیره‌شده در سورس حذف و ورودی runtime به همراه secret موقت Docker BuildKit برای restore NuGet جایگزین شد.
 - metadata ریشه به `1.0.38` افزایش یافت و version sourceهای متناظر `.env`/`.csproj` سرویس‌ها طبق governance repository افزایش یافتند.
 
@@ -121,7 +121,7 @@
 - metadata نسخه package ریشه به `1.0.36` افزایش یافت.
 
 ## 0.6.21 (2026-07-22)
-- تمام referenceهای image مربوط به job و service در GitLab CI به endpoint خصوصی و قابل‌دسترسی Nexus یعنی `10.78.0.2:8082` اصلاح شدند؛ hostname قبلی `nexus.getcorevia.ir` قبل از شروع jobها روی runner پلتفرم timeout می‌شد.
+- تمام referenceهای image مربوط به job و service در GitLab CI به endpoint خصوصی و قابل‌دسترسی Nexus یعنی `192.0.2.2:8082` اصلاح شدند؛ hostname قبلی `nexus.example.invalid` قبل از شروع jobها روی runner پلتفرم timeout می‌شد.
 - metadata نسخه package ریشه به `1.0.35` افزایش یافت.
 
 ## 0.6.19 (2026-07-11)
@@ -189,12 +189,12 @@
 [English](./changelog.md) | [فارسی](./changelog.fa.md)
 
 ## 0.6.17 (2026-05-25)
-- پیش‌فرض‌های pull داکر backend از دامنه بازنشسته Nexus به connector مستقیم گروه Docker در Nexus با آدرس `87.107.8.155:8084` منتقل شد.
-- پیش‌فرض‌های restore پکیج‌های NuGet از دامنه بازنشسته Nexus و مسیر کند proxy در `nuget-group` به cache hosted با آدرس `http://87.107.8.155:8081/repository/nuget-hosted/index.json` منتقل شد.
-- پیش‌فرض‌های push و اسکریپت‌های Docker از registry قدیمی به connector hosted نکسوس با آدرس `87.107.8.155:8082` منتقل شد.
+- پیش‌فرض‌های pull داکر backend از دامنه بازنشسته Nexus به connector مستقیم گروه Docker در Nexus با آدرس `198.51.100.155:8084` منتقل شد.
+- پیش‌فرض‌های restore پکیج‌های NuGet از دامنه بازنشسته Nexus و مسیر کند proxy در `nuget-group` به cache hosted با آدرس `http://198.51.100.155:8081/repository/nuget-hosted/index.json` منتقل شد.
+- پیش‌فرض‌های push و اسکریپت‌های Docker از registry قدیمی به connector hosted نکسوس با آدرس `198.51.100.155:8082` منتقل شد.
 - Dockerfileها استاندارد شدند تا هنگام override کردن source HTTP نکسوس در build داکر، گزینه `--allow-insecure-connections` حفظ شود.
 - لایه‌های restore در Dockerfileهای backend استاندارد شدند تا قبل از `dotnet restore` فقط metadataهای solution/global و فایل‌های project کپی شوند و cache مربوط به NuGet در تغییرات معمول source حفظ شود.
-- Dockerfileهای backend و build argهای compose باقی‌مانده روی `DOCKER_REGISTRY=87.107.8.155:8084` برای pull کردن base imageها از Nexus هم‌راستا شدند.
+- Dockerfileهای backend و build argهای compose باقی‌مانده روی `DOCKER_REGISTRY=198.51.100.155:8084` برای pull کردن base imageها از Nexus هم‌راستا شدند.
 - RubikaBotService و WooSyncService به لیست سرویس‌های ابزار build داکر repository اضافه شدند تا bulk build همه imageهای سرویس‌های backend را پوشش دهد.
 - فایل `global.json` اضافه شد تا buildهای عادی روی SDK نصب‌شده .NET 9 ثابت بمانند و restore با SDK 10 دنبال runtime packهای net9 در Nexus نگردد.
 - metadata نسخه پروژه ریشه برای تغییر رجیستری سطح repository در build/deployment به `1.0.6` bump شد.
@@ -214,7 +214,7 @@
 ## 0.6.14 (2026-05-03)
 - همه jobهای ریشه‌ی `deploy:*` در `.gitlab-ci.yml` سخت‌گیرانه‌تر شدند تا اگر لاگین رجیستری Nexus بعد از سه تلاش موفق نشد، job همان‌جا fail شود و با خطای مبهم در مرحله‌ی `docker compose pull` ادامه ندهد.
 - لاگ retry برای هر تلاش حفظ شد و پیام خطای نهایی صریح (`Nexus registry login failed after 3 attempts`) اضافه شد تا علت شکست stage-deploy مستقیماً به مشکل auth/connectivity رجیستری قابل نسبت‌دادن باشد.
-- مقادیر پیش‌فرض رجیستری در `docker-compose.yml` و `Dockerfile` سرویس‌های backend از هاست بازنشسته `87.107.8.155` به هاست زنده `87.107.8.155` هم‌راستا شد تا مسیرهای fallback در runtime/build دیگر به‌صورت ضمنی به Nexus قدیمی اشاره نکنند.
+- مقادیر پیش‌فرض رجیستری در `docker-compose.yml` و `Dockerfile` سرویس‌های backend از هاست بازنشسته `198.51.100.155` به هاست زنده `198.51.100.155` هم‌راستا شد تا مسیرهای fallback در runtime/build دیگر به‌صورت ضمنی به Nexus قدیمی اشاره نکنند.
 
 ## 0.6.13 (2026-04-30)
 - بوت‌استرپ SSH برای deploy سرویس‌های backend در `.gitlab-ci.yml` سخت‌گیرانه‌تر شد تا `SSH_PRIVATE_KEY` هم در حالت GitLab file variable (ورودی path) و هم در حالت masked/plain variable (مقدار خام کلید) به‌صورت صحیح بارگذاری شود و کلید نامعتبر تولید نکند.
@@ -225,7 +225,7 @@
 - jobهای ریشه‌ی `deploy:order-service` و `deploy:invoice-service` مقاوم شدند تا قبل از `docker compose pull` مقدار زنده‌ی `REGISTRY` را داخل `.env`های مقصد روی سرور بنویسند و compose دیگر در rerunهای manual به fallback رجیستری بازنشسته برنگردد.
 
 ## 0.6.11 (2026-04-29)
-- همه imageهای deploy در GitLab CI ریشه، تنظیم `--insecure-registry` برای Docker-in-Docker، و URLهای environment تولید از هاست بازنشسته `87.107.8.155` به endpoint زنده `87.107.8.155` هم‌راستا شدند تا pipelineهای مستقیم `develop` دوباره build/deploy را علیه Nexus و SSH target قابل‌دسترس اجرا کنند.
+- همه imageهای deploy در GitLab CI ریشه، تنظیم `--insecure-registry` برای Docker-in-Docker، و URLهای environment تولید از هاست بازنشسته `198.51.100.155` به endpoint زنده `198.51.100.155` هم‌راستا شدند تا pipelineهای مستقیم `develop` دوباره build/deploy را علیه Nexus و SSH target قابل‌دسترس اجرا کنند.
 
 ## 0.6.10 (2026-04-28)
 - متغیر رجیستری CI در ریشه به هاست زنده‌ی GitLab/Nexus هم‌راستا شد تا build jobهای اجراشده با shell دیگر در pipelineهای مستقیم `develop` به endpoint قدیمی رجیستری وصل نشوند.
@@ -258,7 +258,7 @@
 - job `validate:change-policy` در ریپوی ریشه فقط برای merge requestها نگه داشته شد تا pipelineهای بازاستقرار docs بعد از merge روی `develop` با diffهای governance سراسری بلاک نشوند.
 
 ## 0.6.4 (2026-04-22)
-- artifact مستقل `docs-site/` برای ریپوی ریشه اضافه شد و مسیر عمومی سایت مستندات روی `http://87.107.8.155:4301` استاندارد شد.
+- artifact مستقل `docs-site/` برای ریپوی ریشه اضافه شد و مسیر عمومی سایت مستندات روی `http://198.51.100.155:4301` استاندارد شد.
 - بازاستقرار خودکار ابزار سایت مستندات ریشه روی شاخه `develop` از طریق GitLab CI، sync با SSH و rebuild کانتینر روی سرور عملیاتی شد.
 
 ## 0.6.3 (2026-04-22)

@@ -1,5 +1,5 @@
 # Intentionally no `# syntax=...` line: some environments cannot reach Docker Hub to pull `docker/dockerfile:*`.
-ARG DOCKER_REGISTRY=nexus.getcorevia.ir:8083
+ARG DOCKER_REGISTRY=nexus.example.invalid:8083
 FROM ${DOCKER_REGISTRY}/dotnet/sdk:9.0 AS build
 ARG NUGET_CERT_REVOCATION_MODE=offline
 ENV NUGET_CERT_REVOCATION_MODE=${NUGET_CERT_REVOCATION_MODE}

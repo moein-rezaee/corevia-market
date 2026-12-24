@@ -11,7 +11,7 @@ set -euo pipefail
 
 SCRIPT_NAME="$(basename "$0")"
 
-REGISTRY="${REGISTRY:-nexus.getcorevia.ir:8083}"
+REGISTRY="${REGISTRY:-nexus.example.invalid:8083}"
 PLATFORM="${PLATFORM:-linux/amd64}"
 
 VERBOSE=0
@@ -60,8 +60,8 @@ Examples:
   ./$SCRIPT_NAME --all
   ./$SCRIPT_NAME nginx minio pgadmin
   ./$SCRIPT_NAME --services nginx,minio,postgres
-  REGISTRY=nexus.getcorevia.ir:8083 PLATFORM=linux/amd64 ./$SCRIPT_NAME
-  ./$SCRIPT_NAME --registry nexus.getcorevia.ir:8083 --platform linux/amd64
+  REGISTRY=nexus.example.invalid:8083 PLATFORM=linux/amd64 ./$SCRIPT_NAME
+  ./$SCRIPT_NAME --registry nexus.example.invalid:8083 --platform linux/amd64
 EOF
 }
 

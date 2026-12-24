@@ -79,13 +79,13 @@ Recommended reading paths:
 - [BasketService](../BasketService/README.md)
 - [OrderService](../OrderService/README.md)
 - [InvoiceService](../InvoiceService/README.md)
-- [PaymentService (corevia-payment)](https://gitlab.getcorevia.ir/corevia/payment/-/blob/develop/README.md)
+- [PaymentService (corevia-payment)](https://gitlab.example.invalid/corevia/payment/-/blob/develop/README.md)
 - [Gateway](../Gateway/README.md)
 - [SepidarGateway](../SepidarGateway/README.md)
 
 ### Specs
 - [Global Specs](./specs/README.md)
-- [Payment Specs (corevia-payment)](https://gitlab.getcorevia.ir/corevia/payment/-/blob/develop/docs/specs/README.md)
+- [Payment Specs (corevia-payment)](https://gitlab.example.invalid/corevia/payment/-/blob/develop/docs/specs/README.md)
 - [Order Specs](../OrderService/docs/specs/README.md)
 - [Invoice Specs](../InvoiceService/docs/specs/README.md)
 - [Identity Specs](../IdentityService/docs/specs/README.md)

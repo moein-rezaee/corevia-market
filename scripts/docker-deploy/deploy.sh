@@ -13,11 +13,11 @@ set -o pipefail
 # Configuration
 # ═══════════════════════════════════════════════════════════════════════════════
 
-DEPLOY_SERVER="${DEPLOY_SERVER:-87.107.8.155}"
+DEPLOY_SERVER="${DEPLOY_SERVER:-198.51.100.155}"
 DEPLOY_USER="${DEPLOY_USER:-ubuntu}"
 DEPLOY_SSH_KEY="${DEPLOY_SSH_KEY:-~/.ssh/ar-online-shop-privatekey.pem}"
 DEPLOY_SSH_KEY="${DEPLOY_SSH_KEY/#\~/$HOME}"
-DEPLOY_REGISTRY="${DEPLOY_REGISTRY:-nexus.getcorevia.ir:8083}"
+DEPLOY_REGISTRY="${DEPLOY_REGISTRY:-nexus.example.invalid:8083}"
 DEPLOY_MODE="${DEPLOY_MODE:-}"  # Source: 'local' or 'remote'
 DEPLOY_TARGET="${DEPLOY_TARGET:-remote}"  # Target: 'remote' or 'local'
 DEPLOY_COMPOSE_DIR_DEFAULT="/opt/onlineshop"

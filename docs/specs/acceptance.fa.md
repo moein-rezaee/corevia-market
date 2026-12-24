@@ -54,8 +54,8 @@
 - commit روی `develop` که منبع docs ریشه را تغییر می‌دهد باید کنترل‌های governance منبع را اجرا کند و job انتشار راه نیندازد.
 - یک commit روی `develop` که ruleهای workflow سطح مخزن GitLab را fix می‌کند باید بتواند build job سرویس‌های impacted را هم ظاهر کند تا بدون یک commit صوری اضافه، image تازه آن سرویس‌ها build شود.
 - سورس مستندات ریشه، تنظیمات Docusaurus و artifactهای deploy مربوط به `docs-site` باید در ریپو باقی بمانند و با تعلیق موقت CI حذف نشوند.
-- Dockerfileها و composeهای سرویس‌های backend باید برای pull و base imageهای build از `nexus.getcorevia.ir:8083` بدون scheme مربوط به HTTP/HTTPS استفاده کنند.
-- اسکریپت‌های build/publish باید imageهای سرویس را روی رجیستری canonical داکر نکسوس با آدرس `nexus.getcorevia.ir:8083` push کنند.
+- Dockerfileها و composeهای سرویس‌های backend باید برای pull و base imageهای build از `nexus.example.invalid:8083` بدون scheme مربوط به HTTP/HTTPS استفاده کنند.
+- اسکریپت‌های build/publish باید imageهای سرویس را روی رجیستری canonical داکر نکسوس با آدرس `nexus.example.invalid:8083` push کنند.
 - Dockerfileهای backend باید build argument مربوط به `NUGET_SOURCE` را قبل از `dotnet restore` مصرف کنند و پیش‌فرض CI باید روی Nexus NuGet hosted endpoint باشد.
 - Dockerfileهای backend باید برای cache شدن `dotnet restore` در تغییرات معمول source، قبل از restore فقط `*.csproj`، `Corevia.sln`، `global.json` و `NuGet.config` را کپی کنند.
 - composeهای backend باید برای resolve شدن base imageها build argument مشترک `DOCKER_REGISTRY` را پاس بدهند.
