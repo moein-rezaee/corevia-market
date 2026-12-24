@@ -1,0 +1,51 @@
+company: nikplus
+project: online-shop
+environment: prd
+vaultMount: nikplus/online-shop
+forbiddenConsulKeys:
+  - secret-store/vault/mount
+services:
+  - name: basket-service
+    envFile: BasketService/BasketService.Api/.env
+    appsettingsFile: BasketService/BasketService.Api/appsettings.json
+    requiredSecretKeys: [JWT_SECRET, POSTGRES_PASSWORD]
+  - name: catalog-service
+    envFile: CatalogService/CatalogService.Api/.env
+    appsettingsFile: CatalogService/CatalogService.Api/appsettings.json
+    requiredSecretKeys: [JWT_SECRET]
+  - name: customer-service
+    envFile: CustomerService/CustomerService.Api/.env
+    appsettingsFile: CustomerService/CustomerService.Api/appsettings.json
+    requiredSecretKeys: [JWT_SECRET]
+  - name: gateway
+    envFile: Gateway/Gateway.Api/.env
+    appsettingsFile: Gateway/Gateway.Api/appsettings.json
+    requiredSecretKeys: [JWT_SECRET]
+  - name: identity-service
+    envFile: IdentityService/IdentityService.Api/.env
+    appsettingsFile: IdentityService/IdentityService.Api/appsettings.json
+    requiredSecretKeys: [JWT_SECRET, POSTGRES_PASSWORD]
+  - name: invoice-service
+    envFile: InvoiceService/InvoiceService.Api/.env
+    appsettingsFile: InvoiceService/InvoiceService.Api/appsettings.json
+    requiredSecretKeys: [JWT_SECRET]
+  - name: notification-service
+    envFile: NotificationService/NotificationService.Api/.env
+    appsettingsFile: NotificationService/NotificationService.Api/appsettings.json
+    requiredSecretKeys: [JWT_SECRET]
+  - name: otp-service
+    envFile: OTPService/OTPService.Api/.env
+    appsettingsFile: OTPService/OTPService.Api/appsettings.json
+    requiredSecretKeys: [JWT_SECRET]
+  - name: order-service
+    envFile: OrderService/OrderService.Api/.env
+    appsettingsFile: OrderService/OrderService.Api/appsettings.json
+    requiredSecretKeys: [JWT_SECRET]
+  - name: payment-service
+    envFile: PaymentService/PaymentService.Api/.env
+    appsettingsFile: PaymentService/PaymentService.Api/appsettings.json
+    requiredSecretKeys: [JWT_SECRET, POSTGRES_PASSWORD]
+  - name: sepidar-gateway
+    envFile: SepidarGateway/SepidarGateway.Api/.env
+    appsettingsFile: SepidarGateway/SepidarGateway.Api/appsettings.json
+    requiredSecretKeys: [JWT_SECRET]

@@ -1,0 +1,30 @@
+---
+kind: service
+repo:
+  type: service
+slug: market
+name: Corevia Market
+local:
+  path: corevia-market
+gitlab:
+  group_path: corevia
+  path: market
+  name: Market
+  visibility: private
+branches:
+  default: main
+  develop: develop
+  protected:
+    - main
+    - develop
+source:
+  mode: existing-repo
+  source_of_truth: corevia-market
+automation:
+  bridge_usecase: service-repo.provision
+  apply_policy: bridge-only
+verification:
+  level: full
+  testspec:
+    mode: required
+

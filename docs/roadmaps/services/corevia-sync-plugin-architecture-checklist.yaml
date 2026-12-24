@@ -1,0 +1,43 @@
+# Adjustable checklist of the Corevia Sync plugin-architecture roadmap. Every phase executes the CURRENT list.
+version: 1
+items:
+  A:
+    title: Prepare
+    items:
+      - "A1 Latest corevia-sync, corevia-kit and DotNetArch branches pulled; working trees clean"
+      - "A2 Baseline recorded: build, test count, doctor, kit-drift, gate"
+  B:
+    title: Design and Kit
+    items:
+      - "B1 A Kit task exists for every capability the phase needs (status-aware HTTP, cron helper, Sync packages); none is worked around in the service"
+      - "B2 Kit packages have bilingual docs, specs and tests; publish keeps its own gate"
+  C:
+    title: Move
+    items:
+      - "C1 Characterisation tests pin the behavior before code moves"
+      - "C2 Redis keys and JSON payloads are unchanged (proved by test)"
+      - "C3 Every plugin declares entity and direction in its manifest; pipelines are validated at start"
+  D:
+    title: Technical debt
+    items:
+      - "D1 config-key-renames.md closed (new keys read first, old keys as fallback, installer templates and customer profiles updated)"
+      - "D2 kit-adoption-debt.md closed or re-dated by the owner"
+      - "D3 migration-technical-debt-register.md shows Sync as closed"
+  E:
+    title: Verify
+    items:
+      - "E1 Build green; tests >= baseline"
+      - "E2 dotnet-arch doctor zero errors; kit-drift zero findings"
+      - "E3 service-migration.validate passes (Docker and live proofs recorded where a deployed environment exists)"
+  F:
+    title: Multi-tenancy (Season 2)
+    items:
+      - "F1 Tenant model, registry and lifecycle decided with the owner and the SaaS Multi-Tenancy Roadmap"
+      - "F2 Per-tenant cache keys or database, Vault path and Consul prefix; no shared mutable state"
+      - "F3 Two tenants with different plugin sets run side by side; isolation proved by tests"
+  G:
+    title: Report
+    items:
+      - "G1 Owner report delivered"
+      - "G2 Roadmap tick, status catalog and technical-debt register updated"
+      - "G3 Branches synced and pushed"

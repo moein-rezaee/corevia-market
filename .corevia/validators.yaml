@@ -1,0 +1,16 @@
+---
+validators:
+  - name: corevia-standards
+    command: ruby ../corevia-standards/validators/corevia-standards/validate.rb --target . --check-repo
+  - name: documentation-audit
+    command: ../corevia-standards/bin/corevia-run validate --pattern documentation.audit --values .corevia/operations/documentation-audit.values.yaml
+  - name: mcp-contract
+    command: ../corevia-standards/bin/corevia-run validate --pattern mcp-contract.validate --values .corevia/operations/identity-service-mcp-contract.values.yaml
+  - name: mcp-permission-parity
+    command: ../corevia-standards/bin/corevia-run validate --pattern mcp-permission-parity.validate --values .corevia/operations/identity-service-mcp-parity.values.yaml
+  - name: mcp-source
+    command: ../corevia-standards/bin/corevia-run validate --pattern mcp-source.create-or-update --values .corevia/operations/identity-service-mcp-source.values.yaml
+  - name: mcp-source-migration
+    command: ../corevia-standards/bin/corevia-run validate --pattern mcp-source.migrate-or-adopt --values .corevia/operations/identity-service-mcp-migrate-or-adopt.values.yaml
+  - name: mcp-service
+    command: ../corevia-standards/bin/corevia-run validate --pattern mcp-service.create-or-migrate --values .corevia/operations/identity-service-mcp-create-or-migrate.values.yaml

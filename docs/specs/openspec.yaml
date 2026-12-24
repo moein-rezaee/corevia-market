@@ -1,0 +1,50 @@
+---
+kind: corevia.service-openspec
+version: 0.1.0
+service:
+  slug: market
+  name: Corevia Market
+  owner: product-engineering
+  repo: corevia/market
+  local_path: ../corevia-market
+  lifecycle: existing-market-composition
+  source_of_truth:
+    repo: corevia-market
+    follows: .corevia/follows.yaml
+
+capability:
+  name: Market
+  summary: Market backend composition for basket, checkout, payment, invoice, customer, identity, OTP, and notification flows.
+  roadmap: docs/roadmaps/market-payment-profile-roadmap.fa.md
+  decision_log: docs/decisions/market-payment-profile-decision-log.fa.md
+
+boundaries:
+  services:
+    - BasketService
+    - OrderService
+    - PaymentService
+    - InvoiceService
+    - CustomerService
+    - IdentityService
+    - OTPService
+    - NotificationService
+  protected_existing_flows:
+    - The tested shop payment flow must not be changed before a reusable payment rule is designed and accepted.
+
+decision_gates:
+  required_before_implementation:
+    - DEC-001
+    - DEC-002
+    - DEC-003
+    - DEC-004
+    - DEC-005
+    - DEC-006
+    - DEC-007
+
+secret_policy:
+  raw_secret_policy: forbid
+  allowed_reference_schemes:
+    - vault://
+    - consul://
+    - env://
+

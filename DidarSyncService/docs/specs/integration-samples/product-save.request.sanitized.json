@@ -1,0 +1,11 @@
+{
+  "Product": {
+    "Title": "Corevia smoke product",
+    "Code": "COREVIA-SMOKE-20260530190400",
+    "Unit": "عدد",
+    "UnitPrice": 1000,
+    "Description": "Created by DidarSyncService sandbox smoke verification.",
+    "IsActive": true,
+    "ProductCategoryId": "553597f3-7767-466b-bbb4-9d8d4d214a73"
+  }
+}

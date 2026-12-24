@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\OrderService.Domain\OrderService.Domain.csproj" />
+    <ProjectReference Include="..\OrderService.Application\OrderService.Application.csproj" />
+    <ProjectReference Include="..\OrderService.Infrastructure.SepidarRest\OrderService.Infrastructure.SepidarRest.csproj" />
+    <ProjectReference Include="..\OrderService.Infrastructure.SepidarDB\OrderService.Infrastructure.SepidarDB.csproj" />
+    <ProjectReference Include="..\..\shared\ErrorHandling\ErrorHandling.csproj" />
+    <ProjectReference Include="..\..\shared\CacheService\CacheService.csproj" />
+    <ProjectReference Include="..\..\shared\DataSyncExtension\DataSyncExtension.csproj" />
+    <ProjectReference Include="..\..\shared\HttpClientRestExtension\HttpClientRestExtension.csproj" />
+    <ProjectReference Include="..\..\shared\ServiceAuthExtension\ServiceAuthExtension.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="9.0.1" />
+  </ItemGroup>
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+</Project>

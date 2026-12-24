@@ -1,0 +1,5 @@
+---
+skills:
+  - name: corevia-run
+    source: corevia-standards/bin/corevia-run
+

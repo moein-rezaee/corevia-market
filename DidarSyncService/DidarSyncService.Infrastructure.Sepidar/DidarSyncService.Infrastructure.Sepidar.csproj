@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\DidarSyncService.Application\DidarSyncService.Application.csproj" />
+    <ProjectReference Include="..\DidarSyncService.Domain\DidarSyncService.Domain.csproj" />
+    <ProjectReference Include="..\..\shared\BusinessId\BusinessId.csproj" />
+    <ProjectReference Include="..\..\shared\HttpClientRestExtension\HttpClientRestExtension.csproj" />
+    <ProjectReference Include="..\..\shared\ProviderPolicy\ProviderPolicy.csproj" />
+    <ProjectReference Include="..\..\shared\ServiceAuthExtension\ServiceAuthExtension.csproj" />
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+</Project>

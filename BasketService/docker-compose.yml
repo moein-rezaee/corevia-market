@@ -1,0 +1,62 @@
+services:
+  basketservice:
+    image: ${REGISTRY:-nexus.getcorevia.ir:8083}/basket-service:${BASKET_APP_VERSION:-0.0.0}
+    container_name: basket-service
+    build:
+      context: ..
+      dockerfile: BasketService/BasketService.Api/Dockerfile
+      args:
+        DOCKER_REGISTRY: ${REGISTRY:-nexus.getcorevia.ir:8083}
+      secrets:
+        - nuget_config
+    env_file:
+    - ./BasketService.Api/.env
+    environment:
+    - DOTNET_GCHeapHardLimitPercent=70
+    ports:
+    - 5269:5269
+    volumes:
+    - type: bind
+      source: ./BasketService.Api/appsettings.json
+      target: /app/appsettings.json
+    - type: bind
+      source: ./BasketService.Api/.env
+      target: /app/.env
+    networks:
+    - services
+    - data
+    - messaging
+    stop_grace_period: 30s
+    healthcheck:
+      test:
+      - CMD
+      - curl
+      - -fsS
+      - http://localhost:5269/health
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    restart: always
+    logging:
+      driver: json-file
+      options:
+        max-size: 20m
+        max-file: '5'
+    deploy:
+      resources:
+        limits:
+          cpus: '0.60'
+          memory: 768M
+        reservations:
+          memory: 384M
+networks:
+  services:
+    external: true
+  data:
+    external: true
+  messaging:
+    external: true
+secrets:
+  nuget_config:
+    environment: NUGET_CONFIG

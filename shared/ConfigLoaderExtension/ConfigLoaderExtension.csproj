@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>ConfigLoaderExtension</RootNamespace>
+    <AssemblyName>ConfigLoaderExtension</AssemblyName>
+    <Version>1.1.3</Version>
+    <PackageVersion>1.1.3</PackageVersion>
+    <AssemblyVersion>1.1.3.0</AssemblyVersion>
+    <FileVersion>1.1.3.0</FileVersion>
+    <InformationalVersion>1.1.3</InformationalVersion>
+    <Authors>Platform Engineering</Authors>
+    <Description>Bootstrap extension to merge centralized config and secrets into runtime configuration.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ConfigCenterExtension\ConfigCenterExtension.csproj" />
+    <ProjectReference Include="..\SecretStoreExtension\SecretStoreExtension.csproj" />
+  </ItemGroup>
+</Project>

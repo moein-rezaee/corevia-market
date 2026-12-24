@@ -1,0 +1,69 @@
+services:
+  catalogservice:
+    image: ${REGISTRY:-nexus.getcorevia.ir:8083}/catalog-service:${CATALOG_APP_VERSION:-0.0.0}
+    container_name: catalog-service
+    build:
+      context: ..
+      dockerfile: CatalogService/CatalogService.Api/Dockerfile
+      args:
+        DOCKER_REGISTRY: ${REGISTRY:-nexus.getcorevia.ir:8083}
+      secrets:
+        - nuget_config
+    env_file:
+    - ./CatalogService.Api/.env
+    environment:
+    - DOTNET_GCHeapHardLimitPercent=70
+    ports:
+    - 5267:5267
+    volumes:
+    - type: bind
+      source: ./CatalogService.Api/appsettings.json
+      target: /app/appsettings.json
+    - type: bind
+      source: ./CatalogService.Api/.env
+      target: /app/.env
+    networks:
+    - services
+    - data
+    - messaging
+    - infra
+    stop_grace_period: 30s
+    healthcheck:
+      test:
+      - CMD
+      - curl
+      - -fsS
+      - http://localhost:5267/health
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    restart: always
+    logging:
+      driver: json-file
+      options:
+        max-size: 20m
+        max-file: '5'
+    deploy:
+      resources:
+        limits:
+          cpus: '0.80'
+          memory: 1024M
+        reservations:
+          memory: 512M
+networks:
+  services:
+    external: true
+    name: services
+  data:
+    external: true
+    name: data
+  messaging:
+    external: true
+    name: messaging
+  infra:
+    external: true
+    name: infra
+secrets:
+  nuget_config:
+    environment: NUGET_CONFIG

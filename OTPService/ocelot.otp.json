@@ -1,0 +1,12 @@
+{
+  "Routes": [
+    {
+      "DownstreamPathTemplate": "/v1/api/Otp/{everything}",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [{ "Host": "otp-service", "Port": 5254 }],
+      "UpstreamPathTemplate": "/v1/api/Otp/{everything}",
+      "UpstreamHttpMethod": ["GET", "POST", "PUT", "DELETE", "PATCH"],
+      "SwaggerKey": "otp"
+    }
+  ]
+}

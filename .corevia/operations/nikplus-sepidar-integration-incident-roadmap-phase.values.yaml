@@ -1,0 +1,33 @@
+pattern: roadmap-phase.execute
+roadmap:
+  path: corevia-market/docs/roadmaps/services/nikplus-sepidar-integration-incident-roadmap.fa.md
+  language: fa
+  owner: Product Engineering
+discovery:
+  pattern_catalog: corevia-standards/patterns
+  reality_check_roots:
+    - corevia-market
+    - corevia-standards
+approvals:
+  phase: required
+  publish: separate
+  commit_push: separate
+  destructive: separate
+  external_mutation: separate
+reporting:
+  work_root: corevia-bridge/.work/roadmap-phase-executions
+  bilingual_roadmap_update: true
+  pre_start: true
+  post_execution: true
+phase_quality:
+  single_outcome: true
+  deliverables_required: true
+  tasks_required: true
+  acceptance_required: true
+  verification_required: true
+  evidence_required: true
+  max_open_tasks: 7
+safety:
+  no_edit_before_approval: true
+  preserve_history: true
+  no_raw_secrets: true

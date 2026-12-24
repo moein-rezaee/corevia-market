@@ -1,0 +1,5 @@
+Corevia proprietary package.
+
+Copyright Corevia. All rights reserved.
+
+Use, modification, and distribution are governed by Corevia internal agreements.

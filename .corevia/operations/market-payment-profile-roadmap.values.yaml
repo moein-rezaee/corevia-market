@@ -1,0 +1,112 @@
+pattern: roadmap.create-or-update
+roadmap:
+  title: Market Payment, Profile, and Signup Flow Roadmap
+  path: corevia-market/docs/roadmaps/market-payment-profile-roadmap.fa.md
+  owner: Product Engineering
+  status: Draft
+language:
+  primary: fa
+  bilingual_required: true
+intent:
+  purpose: Define the backend and service orchestration roadmap for Market checkout payment, wallet top-up, OTP signup, and profile editing.
+  endpoint:
+    - Market checkout and wallet top-up use the tested shop payment rule without changing the existing shop flow.
+    - Decision-sensitive service boundaries are resolved before implementation.
+    - Invoice, receipt, payment result, SMS, and profile contracts are traceable from roadmap to phase specs.
+    - Fast stabilization uses minimal ports/adapters and links long-term communication debt to the module-first roadmap.
+  scope:
+    - Delivery method catalog item for Decapost collect-on-delivery.
+    - Checkout OrderService order, payment gateway return, invoice, receipt, and result handling.
+    - Wallet top-up OrderService order, payment, invoice, receipt, and result handling.
+    - OTP unknown-user signup and natural/legal profile edit constraints.
+    - Fast stabilization ports and workflow before full communication refactor.
+  out_of_scope:
+    - Refactoring the existing tested shop payment flow before extracting its rule.
+    - Implementing provider-specific payment gateway code without a recorded phase spec.
+    - Full module-first communication refactor and ApiExposer readiness.
+links:
+  parent: corevia-market/docs/roadmaps/payment-platform-roadmap.fa.md
+  depends_on:
+    - corevia-standards/README.fa.md
+    - corevia-market/docs/roadmaps/services/market-module-first-communication-roadmap.fa.md
+    - corevia-market/docs/roadmaps/services/payment-service-repo-migration-roadmap.fa.md
+  updates:
+    - BasketService
+    - OrderService
+    - PaymentService
+    - InvoiceService
+    - CustomerService
+    - IdentityService
+    - OTPService
+    - NotificationService
+sections:
+  pattern_detection_gate: true
+  phases:
+    - name: Standards Connection and Decision Backlog
+      tasks:
+        - Add Corevia Standards follows metadata and roadmap execution values.
+        - Create the initial roadmap backlog for payment, basket, invoice, notification, and signup.
+        - Link the roadmap from the documentation indexes.
+      acceptance:
+        - Roadmap is discoverable from docs indexes.
+        - Decision-required items are explicit before implementation phases.
+    - name: Payment Rule Extraction Design
+      tasks:
+        - Audit the tested shop payment flow without changing behavior.
+        - Define the reusable payment rule boundary and idempotency contract.
+        - Record implementation alignment before implementation.
+      acceptance:
+        - Existing shop payment flow remains untouched.
+        - Market checkout and wallet top-up can reference the same rule.
+    - name: Fast Stabilization Ports and Workflow
+      tasks:
+        - Record fast stabilization alignment before module-first refactor.
+        - Define minimal ports for Order, Payment, Invoice, and Notification.
+        - Keep existing HTTP adapters temporarily behind ports.
+        - Record debt links to the module-first communication roadmap.
+      acceptance:
+        - No new direct coupling is added in domain/application layers.
+        - Checkout and wallet top-up phases can proceed without the full communication refactor.
+    - name: Checkout Payment Orchestration
+      tasks:
+        - Add Decapost collect-on-delivery shipping option with zero price impact.
+        - Register OrderService order before gateway redirect.
+        - On successful return, register invoice then receipt in separate InvoiceService calls.
+        - On failed return, keep OrderService order visible to the user.
+      acceptance:
+        - Successful and failed payment states are deterministic and traceable.
+        - Multi-device duplicate payment attempts are idempotent.
+    - name: Wallet Top-up Orchestration
+      tasks:
+        - Add top-up amount confirmation flow contract.
+        - Register OrderService order before gateway redirect.
+        - On successful return, register invoice then receipt in separate InvoiceService calls.
+      acceptance:
+        - Wallet top-up mirrors the payment rule without order-specific assumptions.
+    - name: OTP Signup and Profile Contracts
+      tasks:
+        - Define unknown mobile signup flow for natural persons.
+        - Define profile edit contract and immutable person type rule.
+        - Align CustomerService and IdentityService ownership.
+      acceptance:
+        - A verified but unknown phone number is routed to signup before profile.
+        - Natural/legal person type is displayed but not user-editable.
+  validation:
+    - Corevia Standards metadata files exist.
+    - Decision log has unresolved items before implementation.
+    - Roadmap links exist and no raw secrets are present.
+  update_policy:
+    allowed:
+      - Add a phase after implementation alignment is recorded.
+      - Update status and evidence links.
+    requires_decision:
+      - Change payment orchestration ownership.
+      - Change invoice or receipt registration order.
+      - Remove idempotency or multi-device protections.
+      - Allow user-editable person type.
+  changelog: true
+  metadata: true
+safety:
+  preserve_existing_history: true
+  no_delete_without_approval: true
+  no_raw_secrets: true

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<configuration>
+  <config>
+    <!-- Docker builds can have slower network; avoid 60s "no data received" timeouts -->
+    <add key="httpRequestTimeout" value="300" />
+    <add key="httpRetries" value="10" />
+    <add key="maxHttpRequestsPerSource" value="4" />
+  </config>
+  <packageSources>
+    <clear />
+    <add key="Mirror" value="{{NUGET_SOURCE}}" />
+  </packageSources>
+</configuration>

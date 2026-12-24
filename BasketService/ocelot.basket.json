@@ -1,0 +1,124 @@
+{
+  "Routes": [
+    {
+      "DownstreamPathTemplate": "/v1/api/Me/Basket",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [{ "Host": "basket-service", "Port": 5269 }],
+      "UpstreamPathTemplate": "/v1/api/Me/Basket",
+      "UpstreamHttpMethod": ["GET", "DELETE"],
+      "SwaggerKey": "basket",
+      "AuthenticationOptions": {
+        "AuthenticationProviderKey": "Bearer",
+        "AllowedScopes": [ "basket.self", "basket.write" ]
+      }
+    },
+    {
+      "DownstreamPathTemplate": "/v1/api/Me/Basket/Items",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [{ "Host": "basket-service", "Port": 5269 }],
+      "UpstreamPathTemplate": "/v1/api/Me/Basket/Items",
+      "UpstreamHttpMethod": ["POST"],
+      "SwaggerKey": "basket",
+      "AuthenticationOptions": {
+        "AuthenticationProviderKey": "Bearer",
+        "AllowedScopes": [ "basket.self", "basket.write" ]
+      }
+    },
+    {
+      "DownstreamPathTemplate": "/v1/api/Me/Basket/Items/{id}",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [{ "Host": "basket-service", "Port": 5269 }],
+      "UpstreamPathTemplate": "/v1/api/Me/Basket/Items/{id}",
+      "UpstreamHttpMethod": ["PUT", "DELETE"],
+      "SwaggerKey": "basket",
+      "AuthenticationOptions": {
+        "AuthenticationProviderKey": "Bearer",
+        "AllowedScopes": [ "basket.self", "basket.write" ]
+      }
+    },
+    {
+      "DownstreamPathTemplate": "/v1/api/Me/Basket/SetAddress",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [{ "Host": "basket-service", "Port": 5269 }],
+      "UpstreamPathTemplate": "/v1/api/Me/Basket/SetAddress",
+      "UpstreamHttpMethod": ["POST"],
+      "SwaggerKey": "basket",
+      "AuthenticationOptions": {
+        "AuthenticationProviderKey": "Bearer",
+        "AllowedScopes": [ "basket.self", "basket.write" ]
+      }
+    },
+    {
+      "DownstreamPathTemplate": "/v1/api/Me/Basket/SetDeliveryMethod",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [{ "Host": "basket-service", "Port": 5269 }],
+      "UpstreamPathTemplate": "/v1/api/Me/Basket/SetDeliveryMethod",
+      "UpstreamHttpMethod": ["POST"],
+      "SwaggerKey": "basket",
+      "AuthenticationOptions": {
+        "AuthenticationProviderKey": "Bearer",
+        "AllowedScopes": [ "basket.self", "basket.write" ]
+      }
+    },
+    {
+      "DownstreamPathTemplate": "/v1/api/Me/Basket/SetPaymentMethod",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [{ "Host": "basket-service", "Port": 5269 }],
+      "UpstreamPathTemplate": "/v1/api/Me/Basket/SetPaymentMethod",
+      "UpstreamHttpMethod": ["POST"],
+      "SwaggerKey": "basket",
+      "AuthenticationOptions": {
+        "AuthenticationProviderKey": "Bearer",
+        "AllowedScopes": [ "basket.self", "basket.write" ]
+      }
+    },
+    {
+      "DownstreamPathTemplate": "/v1/api/Me/Basket/ApplyCoupon",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [{ "Host": "basket-service", "Port": 5269 }],
+      "UpstreamPathTemplate": "/v1/api/Me/Basket/ApplyCoupon",
+      "UpstreamHttpMethod": ["POST"],
+      "SwaggerKey": "basket",
+      "AuthenticationOptions": {
+        "AuthenticationProviderKey": "Bearer",
+        "AllowedScopes": [ "basket.self", "basket.write" ]
+      }
+    },
+    {
+      "DownstreamPathTemplate": "/v1/api/Me/Basket/Checkout",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [{ "Host": "basket-service", "Port": 5269 }],
+      "UpstreamPathTemplate": "/v1/api/Me/Basket/Checkout",
+      "UpstreamHttpMethod": ["POST"],
+      "SwaggerKey": "basket",
+      "AuthenticationOptions": {
+        "AuthenticationProviderKey": "Bearer",
+        "AllowedScopes": [ "basket.self", "basket.write" ]
+      }
+    },
+    {
+      "DownstreamPathTemplate": "/v1/api/Me/Basket/Merge",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [{ "Host": "basket-service", "Port": 5269 }],
+      "UpstreamPathTemplate": "/v1/api/Me/Basket/Merge",
+      "UpstreamHttpMethod": ["POST"],
+      "SwaggerKey": "basket",
+      "AuthenticationOptions": {
+        "AuthenticationProviderKey": "Bearer",
+        "AllowedScopes": [ "basket.self", "basket.write" ]
+      }
+    },
+    {
+      "DownstreamPathTemplate": "/v1/api/Me/Basket/CheckoutValidate",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [{ "Host": "basket-service", "Port": 5269 }],
+      "UpstreamPathTemplate": "/v1/api/Me/Basket/CheckoutValidate",
+      "UpstreamHttpMethod": ["POST"],
+      "SwaggerKey": "basket",
+      "AuthenticationOptions": {
+        "AuthenticationProviderKey": "Bearer",
+        "AllowedScopes": [ "basket.self", "basket.write" ]
+      }
+    }
+  ]
+}

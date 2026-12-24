@@ -1,0 +1,23 @@
+pattern: documentation.audit
+repo:
+  root: corevia-market
+scope:
+  include:
+    - docs
+  exclude:
+    - .work
+    - .tmp
+rules:
+  bilingual_pairs: true
+  reciprocal_language_links: true
+  required_sections: true
+  reject_placeholders: true
+  validate_local_links: true
+  section_exempt_paths:
+    - docs/specs
+    - docs/specs/_templates
+  section_exempt_files:
+    - AGENTS.md
+    - INDEX.md
+    - INDEX.fa.md
+

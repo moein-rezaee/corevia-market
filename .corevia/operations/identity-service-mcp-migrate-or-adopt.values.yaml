@@ -1,0 +1,108 @@
+pattern: mcp-source.migrate-or-adopt
+source:
+  repository: corevia-market
+  manifest: corevia-market/.corevia/mcp/identity-service.yaml
+  transports: [local-stdio, local-loopback-http, customer-server-https, customer-private-http]
+  tools:
+    - identity_get_self_profile
+    - identity_update_self_profile
+    - identity_list_self_sessions
+    - identity_revoke_self_session
+    - identity_revoke_self_other_sessions
+    - identity_get_user_access_summary
+    - identity_revoke_user_sessions
+    - identity_admin_users_read
+    - identity_admin_users_write
+    - identity_admin_users_delete
+    - identity_admin_roles_read
+    - identity_admin_roles_write
+    - identity_admin_roles_delete
+    - identity_admin_tenants_read
+    - identity_admin_tenants_write
+    - identity_admin_tenants_delete
+    - identity_admin_permissions_read
+    - identity_admin_permissions_write
+    - identity_admin_permissions_delete
+    - identity_admin_scopes_read
+    - identity_admin_scopes_write
+    - identity_admin_scopes_delete
+    - identity_admin_clients_read
+    - identity_admin_clients_write
+    - identity_admin_user_roles_read
+    - identity_admin_user_roles_write
+    - identity_admin_user_tenants_read
+    - identity_admin_user_tenants_write
+    - identity_admin_role_permissions_read
+    - identity_admin_role_permissions_write
+    - identity_admin_scope_permissions_read
+    - identity_admin_scope_permissions_write
+    - identity_admin_client_scopes_read
+    - identity_admin_client_scopes_write
+    - identity_admin_role_users_read
+    - identity_admin_tenant_users_read
+    - identity_protocol_refresh
+    - identity_protocol_logout
+    - identity_protocol_client_secrets_read
+    - identity_protocol_client_secrets_write
+    - identity_protocol_client_secrets_revoke
+  authorization: validated-authentication-context-and-server-owned-policy
+  secrets: inventory-only-redacted
+target:
+  standardRef: corevia-standards@0.1.0
+  manifest: corevia-market/.corevia/mcp/identity-service.yaml
+  profile: service-mcp-adapter
+  applicationBoundary: corevia-market/IdentityService.Application/MediatR-handlers
+permissionParity:
+  required: true
+  apiPermissionSource: corevia-market/IdentityService/.corevia/mcp/identity-api-permissions.yaml
+  apiNamespace: Identity
+  mcpNamespace: identity.mcp
+  grantIsolation: explicit-mcp-grant
+  apiGrantDoesNotImplyMcp: true
+  requireUsableTool: true
+  newApiPermissionPolicy: fail-closed
+  orphanPolicy: fail
+  sameRestrictionsRequired: true
+inventory:
+  readOnly: true
+  sources:
+    - corevia-market/.corevia/mcp/identity-service.yaml
+    - corevia-market/.corevia/operations/identity-service-mcp-source.values.yaml
+    - corevia-market/IdentityService/IdentityService.Mcp
+    - corevia-market/IdentityService/IdentityService.Mcp.Tests
+  outputsRedacted: true
+classification:
+  allowed: [reuse, extend, migrate-on-touch, create-new, retire]
+  items:
+    - name: identity-service-mcp-runtime
+      decision: extend
+      gaps: []
+      target: corevia-market/IdentityService/IdentityService.Mcp
+    - name: identity-service-mcp-tool-contract
+      decision: extend
+      gaps: [future-self-write-and-security-capabilities-require-separate-approval]
+      target: corevia-market/.corevia/mcp/identity-service.yaml
+compatibility:
+  versionedMapping: true
+  window: 0.1.x-tool-contract-transition
+  publicExposureBlockedUntilVerified: true
+  noMeaningChangeUnderVersion: true
+rollback:
+  required: true
+  trigger: identity-mcp-security-or-compatibility-regression
+  owner: IdentityService team
+  preserveSourceUntilVerified: true
+  noInsecureRestore: true
+approvals:
+  source: required
+  security: required
+  runtimeSeparate: true
+  retirementSeparate: true
+safety:
+  noManualMutation: true
+  noDeleteBeforeApproval: true
+  noRawSecrets: true
+  noPublicExposureBeforeVerification: true
+evidence:
+  required: [source-inventory, tool-scope-map, security-gap-report, compatibility-plan, rollback-plan, runtime-test-report]
+  redacted: true

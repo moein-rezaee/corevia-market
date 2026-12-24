@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\IdentityService.Domain\IdentityService.Domain.csproj" />
+    <!--
+      Corevia.Kit.DatabaseConnection is not yet published to the Nexus NuGet feed.
+      CI checks out the pinned kit source into this ignored directory before restore/build;
+      local builds use the same directory. Replace this with a PackageReference after
+      the kit package is published to the configured feed.
+    -->
+    <ProjectReference Include="..\..\corevia-kit\packages\DatabaseConnection\Corevia.Kit.DatabaseConnection.Core\Corevia.Kit.DatabaseConnection.Core.csproj" />
+    <ProjectReference Include="..\..\corevia-kit\packages\DatabaseConnection\Corevia.Kit.DatabaseConnection.Abstractions\Corevia.Kit.DatabaseConnection.Abstractions.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="9.0.0" />
+    <PackageReference Include="Microsoft.Data.SqlClient" Version="5.2.2" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="9.0.0">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="9.0.0" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="9.0.2" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" Version="9.0.0" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="9.0.0" />
+  </ItemGroup>
+
+</Project>

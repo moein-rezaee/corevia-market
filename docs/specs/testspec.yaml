@@ -1,0 +1,56 @@
+---
+kind: corevia.service-testspec
+version: 0.1.0
+service: market
+owner: product-engineering
+verification_mode: required
+
+definition_of_verified:
+  - Corevia Standards bootstrap files are present and discoverable through `.corevia`.
+  - Payment/profile roadmap values pass `roadmap.create-or-update` validation.
+  - Roadmap phase execution can discover the next open phase and produce a pre-start report.
+  - Decision log records unresolved payment, invoice, basket, notification, signup, and profile questions.
+  - Human-readable roadmap and decision documents have Persian and English pairs.
+  - No raw secrets are present in specs, roadmap values, roadmaps, or decision logs.
+
+test_layers:
+  - name: standards-bootstrap-validation
+    purpose: Verify bootstrap files, OpenSpec, TestSpec, and roadmap entrypoint.
+    required: true
+    command:
+      run: ruby ../corevia-standards/validators/corevia-standards/validate.rb --target . --check-repo
+    evidence:
+      - standards-validator-output
+  - name: roadmap-values-validation
+    purpose: Verify the Market payment/profile roadmap values.
+    required: true
+    command:
+      run: ../corevia-standards/bin/corevia-run validate --pattern roadmap.create-or-update --values .corevia/operations/market-payment-profile-roadmap.values.yaml
+    evidence:
+      - roadmap-values-validation-output
+  - name: roadmap-phase-plan
+    purpose: Verify that the next open phase is discoverable before implementation.
+    required: true
+    command:
+      run: ../corevia-standards/bin/corevia-run plan --pattern roadmap-phase.execute --values .corevia/operations/market-payment-profile-roadmap-phase.values.yaml
+    evidence:
+      - roadmap-phase-plan-output
+
+commands:
+  standards:
+    run: ruby ../corevia-standards/validators/corevia-standards/validate.rb --target . --check-repo
+  roadmap_validate:
+    run: ../corevia-standards/bin/corevia-run validate --pattern roadmap.create-or-update --values .corevia/operations/market-payment-profile-roadmap.values.yaml
+  roadmap_plan:
+    run: ../corevia-standards/bin/corevia-run plan --pattern roadmap-phase.execute --values .corevia/operations/market-payment-profile-roadmap-phase.values.yaml
+
+evidence:
+  required:
+    - standards-validator-output
+    - roadmap-values-validation-output
+    - roadmap-phase-plan-output
+    - decision-log-review
+
+secret_policy:
+  raw_secret_policy: forbid
+

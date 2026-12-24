@@ -1,0 +1,125 @@
+pattern: roadmap.create-or-update
+roadmap:
+  title: IdentityService MCP Adapter Roadmap
+  path: corevia-market/docs/roadmaps/services/identity-service-mcp-roadmap.fa.md
+  owner: Product Engineering / IdentityService team
+  status: Active
+language:
+  primary: fa
+  bilingual_required: true
+intent:
+  purpose: Define the deployment-neutral IdentityService MCP sibling adapter roadmap with strict Application boundaries, security policy, tool contracts, and controlled customer rollout.
+  endpoint:
+    - IdentityService.Mcp is a sibling adapter that calls Application use cases directly and never calls the HTTP API, controllers, EF Core, repositories, or SQL.
+    - Self, admin, and security modes use server-derived identity context; delegated customer access is a signed, short-lived execution context under self, with explicit MCP scopes, tenant policy, approval, audit, and redaction.
+    - The MCP tool surface combines atomic and business tools with versioned kind, audience, risk, approval, and required-scope metadata.
+    - Local stdio/loopback and customer-server HTTPS/private-network deployment work without a central Corevia MCP Gateway dependency.
+    - Future AD/LDAP federation uses Keycloak User Federation and OIDC/OAuth2; direct MCP-to-AD/LDAP binding is forbidden.
+    - The service consumes the reusable Corevia MCP Source Standard through a versioned manifest and the generic contract validator; IdentityService owns only its domain profile and capability mapping.
+  scope:
+    - IdentityService source inventory and Application capability mapping.
+    - MCP project boundary, composition, authentication, authorization, delegation, approval, audit, and redaction.
+    - Atomic/business tool registry and MVP allowlist.
+    - Local/customer-server transport, Corevia runtime configuration classification, cloud connector boundary, and future managed-mode contract.
+    - Tests, bilingual specs, release evidence, and controlled customer pilot.
+  out_of_scope:
+    - Making a central MCP Gateway a current runtime prerequisite.
+    - HTTP endpoint mirroring, direct controller/EF/repository/SQL access, or raw secret exposure.
+    - Direct AD/LDAP, Keycloak deployment, OTP/token issuance exposure, or Security writes in the MVP.
+    - Publish, deploy, customer data migration, or external provider mutation without separate approval.
+links:
+  parent: corevia-market/docs/roadmaps/roadmap.fa.md
+  previous: corevia-market/docs/roadmaps/services/market-module-first-communication-roadmap.fa.md
+  depends_on:
+    - corevia-standards/README.fa.md
+    - corevia-standards/docs/specs/mcp/README.fa.md
+    - corevia-standards/patterns/mcp-service.create-or-migrate/README.fa.md
+    - corevia-standards/docs/specs/mcp/contracts.fa.md
+    - corevia-market/.corevia/operations/identity-service-mcp-create-or-migrate.values.yaml
+    - corevia-market/IdentityService/docs/specs/overview.fa.md
+    - corevia-market/IdentityService/docs/specs/contracts.fa.md
+    - corevia-market/docs/decisions/identity-service-mcp-decision-log.fa.md
+    - corevia-market/.corevia/mcp/identity-service.yaml
+  updates:
+    - IdentityService
+    - IdentityService.Application
+    - IdentityService.Api
+    - IdentityService.Mcp
+    - IdentityService/docs/specs
+    - corevia-market/.corevia/mcp/identity-service.yaml
+execution:
+  pattern: roadmap-phase.execute
+  phase_values: corevia-market/.corevia/operations/identity-service-mcp-roadmap-phase.values.yaml
+  start_policy: first-open-phase-only
+  completion_policy: evidence-before-status-update
+sections:
+  pattern_detection_gate: true
+  phases:
+    - name: Source Inventory and Boundary Baseline
+      tasks:
+        - Inspect the current Identity projects, handlers, authentication, configuration, transport, and tests.
+        - Map Application capabilities to constrained MCP candidates and record security/deployment gaps.
+        - Consume the generic Corevia MCP Source Standard and validate the IdentityService manifest before service-specific implementation.
+      acceptance:
+        - The source and capability inventory is reviewable, the manifest passes the generic contract validator, and no implementation starts from controller routes.
+    - name: Architecture and Contract Freeze
+      tasks:
+        - Record sibling, security, tool, transport, cloud, Gateway, and AD/Keycloak decisions.
+        - Synchronize the bilingual Identity specs and decision log.
+        - Reference the Corevia generic MCP contracts and acceptance matrix instead of duplicating generic rules in the service profile.
+      acceptance:
+        - All decisions are explicitly selected, rejected, or deferred with rationale and evidence.
+    - name: MCP Project Boundary and Composition Root
+      tasks:
+        - Create the independently buildable IdentityService.Mcp sibling and clean dependency boundary.
+        - Register composition without an Api reference or direct data access.
+      acceptance:
+        - MCP builds independently and Domain/Application remain transport-agnostic.
+    - name: Authentication, Authorization, Execution Context, and Security
+      tasks:
+        - Implement server-derived Actor/Subject/Tenant context, scopes, modes, delegation, approval, audit, and redaction.
+      acceptance:
+        - Every request is fail-closed, tenant-scoped, policy-enforced, approved when required, and redacted.
+    - name: Tool Contract and Application Capability Mapping
+      tasks:
+        - Define and test atomic/business tools, metadata, Application mappings, MVP allowlist, and exclusions.
+      acceptance:
+        - No generic endpoint/API/SQL/repository/raw-secret tool exists and every tool has a versioned policy contract.
+    - name: Deployment-Neutral Transport and Runtime Configuration
+      tasks:
+        - Implement local stdio/loopback and customer-server HTTPS/private-network modes with Corevia runtime classification.
+      acceptance:
+        - Local and server modes work without a central Gateway and enforce the documented network/security boundary.
+    - name: Test, Documentation, and Release Readiness
+      tasks:
+        - Run positive/negative tests, build/contract checks, Corevia validators, documentation audit, and version-impact review.
+      acceptance:
+        - Objective evidence exists for source, security, tools, transports, docs, and release gates.
+    - name: Controlled Customer Pilot and Future Managed-Mode Readiness
+      tasks:
+        - Pilot a local or customer-server installation and record consent, egress, audit, rollback, and future connector boundaries.
+      acceptance:
+        - A customer can use the approved MCP mode without a central Gateway and without security boundary violations.
+  definition_of_done:
+    - The roadmap endpoint is satisfied by a working sibling adapter, verified policies/tools/transports, and objective evidence.
+    - Every executable phase has one outcome, bounded deliverables, tasks, acceptance, verification, and evidence.
+    - The bilingual roadmap, decision log, specs, changelog, parent indexes, and no-secret checks pass.
+  validation:
+    - Roadmap values pass Corevia schema and link validation.
+    - Phase values discover only the first open phase and enforce approval/evidence gates.
+    - Identity dependency, security-negative, build/test, and documentation checks pass.
+    - The generic MCP manifest, contract validator, and service-specific profile remain version-compatible with the pinned Corevia standards release.
+  update_policy:
+    allowed:
+      - Add or split a phase with an independent outcome.
+      - Update status, evidence, tool mapping, and verified implementation notes.
+    requires_decision:
+      - Make the central MCP Gateway mandatory.
+      - Bypass Application/Domain boundaries or add raw secret/data access.
+      - Change scope, mode, Actor/Subject, tenant, transport, or MVP exposure semantics.
+  changelog: true
+  metadata: true
+safety:
+  preserve_existing_history: true
+  no_delete_without_approval: true
+  no_raw_secrets: true

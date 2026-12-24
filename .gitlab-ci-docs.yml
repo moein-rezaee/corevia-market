@@ -1,0 +1,449 @@
+validate:change-policy:
+  stage: validate
+  image:
+    name: nexus.getcorevia.ir:8083/alpine:ssh
+    entrypoint: [""]
+  script:
+    - |
+      if [ "$CI_PIPELINE_SOURCE" = "merge_request_event" ]; then
+        git fetch origin "+${CI_MERGE_REQUEST_TARGET_BRANCH_NAME}:refs/remotes/origin/${CI_MERGE_REQUEST_TARGET_BRANCH_NAME}" --depth=50
+        BASE_REF="refs/remotes/origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
+      else
+        BASE_REF=HEAD~1
+      fi
+      sh scripts/docs/enforce-change-policy.sh --ci "$BASE_REF"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == "develop"'
+  allow_failure: false
+
+validate:docs-audit:
+  stage: validate
+  image:
+    name: nexus.getcorevia.ir:8083/alpine:ssh
+    entrypoint: [""]
+  script:
+    - |
+      if [ "$CI_PIPELINE_SOURCE" = "merge_request_event" ]; then
+        git fetch origin "+${CI_MERGE_REQUEST_TARGET_BRANCH_NAME}:refs/remotes/origin/${CI_MERGE_REQUEST_TARGET_BRANCH_NAME}" --depth=50
+        BASE_REF="refs/remotes/origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
+      else
+        BASE_REF=HEAD~1
+      fi
+      sh scripts/docs/audit.sh --changed-only --base "$BASE_REF"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_PIPELINE_SOURCE == "web" && $CI_COMMIT_BRANCH == "develop"'
+    - if: '$CI_COMMIT_BRANCH == "develop"'
+  allow_failure: false
+
+validate:runtime-providers:
+  stage: validate
+  image:
+    name: nexus.getcorevia.ir:8083/alpine:ssh
+    entrypoint: [""]
+  script:
+    - |
+      if [ "$CI_PIPELINE_SOURCE" = "merge_request_event" ]; then
+        sh scripts/runtime-providers/validate-runtime-providers.sh
+      elif [ -n "${CONSUL_HTTP_ADDR:-}" ] && [ -n "${CONSUL_HTTP_TOKEN:-}" ] && [ -n "${VAULT_ADDR:-}" ] && [ -n "${VAULT_TOKEN:-}" ]; then
+        sh scripts/runtime-providers/validate-runtime-providers.sh --live
+      else
+        echo "Runtime provider credentials are not exposed to this pipeline; running static provider contract validation."
+        sh scripts/runtime-providers/validate-runtime-providers.sh
+      fi
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == "develop"'
+  allow_failure: false
+
+merge-check:pre-merge-validation:
+  stage: merge-check
+  image:
+    name: nexus.getcorevia.ir:8083/alpine:ssh
+    entrypoint: [""]
+  script:
+    - echo "Pre-merge documentation and spec checks passed."
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+  allow_failure: false
+
+# Build a small probe with the same .NET HttpClient JSON API as Payment. The
+# manual server diagnostic runs it with the live Payment image and network only.
+validate:nikplus-sep-probe:
+  stage: validate
+  image:
+    name: nexus.getcorevia.ir:8083/dotnet/sdk:9.0
+    entrypoint: [""]
+  script:
+    - mkdir -p .ci/empty-nuget-source .ci/nikplus-sep-probe/publish
+    - dotnet publish .ci/nikplus-sep-probe/NikPlusSepProbe.csproj --configuration Release --nologo --source .ci/empty-nuget-source --output .ci/nikplus-sep-probe/publish -p:NuGetAudit=false
+  artifacts:
+    paths:
+      - .ci/nikplus-sep-probe/publish/NikPlusSepProbe.dll
+      - .ci/nikplus-sep-probe/publish/NikPlusSepProbe.deps.json
+      - .ci/nikplus-sep-probe/publish/NikPlusSepProbe.runtimeconfig.json
+    expire_in: 1 day
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      changes:
+        - .gitlab-ci-docs.yml
+        - .ci/nikplus-sep-probe/**/*
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      changes:
+        - .gitlab-ci-docs.yml
+        - .ci/nikplus-sep-probe/**/*
+  allow_failure: false
+  tags:
+    - docker
+
+# Manual NikPlus-only diagnostics. This does not restart containers or open the
+# returned SEP token. A successful response creates an unpaid token session only.
+inspect:nikplus-payment-sep:
+  stage: deploy
+  image:
+    name: nexus.getcorevia.ir:8083/alpine:ssh
+    entrypoint: [""]
+  timeout: 5m
+  variables:
+    DEPLOY_SERVER: "100.79.131.7"
+    DEPLOY_SSH_USER: "leader"
+  before_script:
+    - eval $(ssh-agent -s)
+    - |
+      if [ -z "${SSH_PRIVATE_KEY:-}" ]; then
+        echo "SSH_PRIVATE_KEY is empty or undefined"
+        exit 1
+      fi
+      if [ -f "${SSH_PRIVATE_KEY}" ]; then
+        cp "${SSH_PRIVATE_KEY}" ~/.ssh_key
+      else
+        printf '%s\n' "${SSH_PRIVATE_KEY}" > ~/.ssh_key
+      fi
+      chmod 600 ~/.ssh_key
+      ssh-add ~/.ssh_key
+    - mkdir -p ~/.ssh && chmod 700 ~/.ssh
+    - ssh-keyscan -H "$DEPLOY_SERVER" >> ~/.ssh/known_hosts 2>/dev/null || true
+    - ssh -o BatchMode=yes -o StrictHostKeyChecking=no -o ConnectTimeout=10 "${DEPLOY_SSH_USER}@$DEPLOY_SERVER" "echo 'SSH auth preflight ok'"
+    - |
+      SEP_PROBE_DIR="/tmp/nikplus-sep-probe-${CI_PIPELINE_ID}"
+      cleanup_probe() {
+        ssh -o BatchMode=yes -o StrictHostKeyChecking=no "${DEPLOY_SSH_USER}@$DEPLOY_SERVER" "rm -rf '$SEP_PROBE_DIR'" >/dev/null 2>&1 || true
+      }
+      trap cleanup_probe EXIT
+      ssh -o BatchMode=yes -o StrictHostKeyChecking=no "${DEPLOY_SSH_USER}@$DEPLOY_SERVER" "mkdir -p '$SEP_PROBE_DIR' && chmod 755 '$SEP_PROBE_DIR'"
+      scp -o BatchMode=yes -o StrictHostKeyChecking=no \
+        .ci/nikplus-sep-probe/publish/NikPlusSepProbe.dll \
+        .ci/nikplus-sep-probe/publish/NikPlusSepProbe.deps.json \
+        .ci/nikplus-sep-probe/publish/NikPlusSepProbe.runtimeconfig.json \
+        "${DEPLOY_SSH_USER}@${DEPLOY_SERVER}:${SEP_PROBE_DIR}/"
+      ssh -o BatchMode=yes -o StrictHostKeyChecking=no "${DEPLOY_SSH_USER}@$DEPLOY_SERVER" "chmod 644 '$SEP_PROBE_DIR'/*"
+  script:
+    - |
+      SEP_PROBE_DIR="/tmp/nikplus-sep-probe-${CI_PIPELINE_ID}"
+      ssh -o BatchMode=yes -o StrictHostKeyChecking=no "${DEPLOY_SSH_USER}@$DEPLOY_SERVER" "SEP_PROBE_DIR='$SEP_PROBE_DIR' bash -s" <<'ENDSSH'
+        set -euo pipefail
+        : "${SEP_PROBE_DIR:?SEP_PROBE_DIR is required}"
+        tmpdir=""
+        cleanup() {
+          if [ -n "$tmpdir" ]; then
+            rm -rf "$tmpdir" || true
+          fi
+          rm -rf "$SEP_PROBE_DIR" || true
+        }
+        trap cleanup EXIT
+        cd ~/workspace/services/prod/payment-service
+
+        echo "Payment image: $(docker inspect --format '{{.Config.Image}}' payment-service)"
+        echo "Disk availability:"
+        df -hP / /var/lib/docker 2>/dev/null || df -hP /
+        echo "Docker storage summary:"
+        docker system df || true
+
+        container_env=$(docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' payment-service)
+        https_proxy=$(printf '%s\n' "$container_env" | awk -F= 'tolower($1) == "https_proxy" {sub(/^[^=]*=/, ""); print; exit}')
+        no_proxy=$(printf '%s\n' "$container_env" | awk -F= 'tolower($1) == "no_proxy" {sub(/^[^=]*=/, ""); print; exit}')
+        appsettings=PaymentService.Api/appsettings.json
+        appsettings_sep_base_url=""
+        appsettings_sep_token_path=""
+        if [ -f "$appsettings" ]; then
+          jq -c '{BaseUrl: .SepGateway.BaseUrl, TokenPath: .SepGateway.TokenPath}' "$appsettings" \
+            | sed 's/^/Payment appsettings SEP defaults: /'
+          appsettings_sep_base_url=$(jq -r '.SepGateway.BaseUrl // empty' "$appsettings")
+          appsettings_sep_token_path=$(jq -r '.SepGateway.TokenPath // empty' "$appsettings")
+        fi
+        sep_base_override=$(printf '%s\n' "$container_env" | awk -F= 'tolower($1) == "sep_base_url" {sub(/^[^=]*=/, ""); print; exit}')
+        section_base_override=$(printf '%s\n' "$container_env" | awk -F= 'tolower($1) == "sepgateway__baseurl" {sub(/^[^=]*=/, ""); print; exit}')
+        section_path_override=$(printf '%s\n' "$container_env" | awk -F= 'tolower($1) == "sepgateway__tokenpath" {sub(/^[^=]*=/, ""); print; exit}')
+        printf '%s\n' "$container_env" | awk -F= 'tolower($1) == "sep_base_url" || tolower($1) == "sepgateway__baseurl" || tolower($1) == "sepgateway__tokenpath" {print "Payment container SEP override is set: " $1}'
+        curl_route=(--noproxy '*')
+        if [ -n "$https_proxy" ] && ! printf '%s' "$no_proxy" | grep -qi 'shaparak\.ir'; then
+          curl_route=(--proxy "$https_proxy" --noproxy '')
+          echo "Payment container HTTPS proxy: configured"
+        else
+          echo "Payment container HTTPS proxy: direct route"
+        fi
+
+        echo "SEP DNS addresses:"
+        getent ahostsv4 sep.shaparak.ir | awk '!seen[$1]++ {print $1; count++; if (count == 4) exit}' || true
+        egress_ip=$(curl --silent --show-error --max-time 10 "${curl_route[@]}" https://api.ipify.org 2>/dev/null || true)
+        if [ -n "$egress_ip" ]; then
+          echo "Outbound IPv4 observed from server route: $egress_ip"
+        else
+          echo "Outbound IPv4 lookup: unavailable"
+        fi
+
+        env_file=PaymentService.Api/.env
+        [ -f "$env_file" ] || env_file=.env
+        read_env() {
+          awk -v key="$1" 'index($0, key "=") == 1 {print substr($0, length(key) + 2); exit}' "$env_file"
+        }
+        vault_addr=$(read_env VAULT_ADDR)
+        vault_token=$(read_env VAULT_TOKEN)
+        vault_mount=$(read_env VAULT_MOUNT)
+        secret_path=$(read_env SECRET_STORE_PATH)
+        vault_addr=${vault_addr%/}
+        if [ -z "$vault_addr" ] || [ -z "$vault_token" ] || [ -z "$vault_mount" ] || [ -z "$secret_path" ]; then
+          echo "SEP diagnostic stopped: Vault connection settings are missing"
+          exit 1
+        fi
+
+        tmpdir=$(mktemp -d)
+        chmod 700 "$tmpdir"
+        printf 'header = "X-Vault-Token: %s"\n' "$vault_token" > "$tmpdir/vault.curl"
+        chmod 600 "$tmpdir/vault.curl"
+        unset vault_token
+        vault_json=$(curl --silent --fail --max-time 10 --noproxy '*' \
+          --config "$tmpdir/vault.curl" \
+          "$vault_addr/v1/$vault_mount/data/$secret_path" 2>/dev/null || true)
+        if [ -z "$vault_json" ] && [[ "$vault_addr" == *"vault:8200"* ]]; then
+          vault_addr=http://127.0.0.1:8200
+          echo "Vault container alias is unavailable from the host; using the local Vault listener"
+          vault_json=$(curl --silent --show-error --fail --max-time 10 --noproxy '*' \
+            --config "$tmpdir/vault.curl" \
+            "$vault_addr/v1/$vault_mount/data/$secret_path")
+        fi
+        if [ -z "$vault_json" ]; then
+          echo "SEP diagnostic stopped: Vault read did not return data"
+          exit 1
+        fi
+
+        consul_addr=$(read_env CONSUL_HTTP_ADDR)
+        consul_token=$(read_env CONSUL_HTTP_TOKEN)
+        consul_prefix=$(read_env CONFIG_CENTER_PREFIX)
+        consul_addr=${consul_addr%/}
+        if [ -n "$consul_addr" ] && [ -n "$consul_token" ] && [ -n "$consul_prefix" ]; then
+          consul_json=$(curl --silent --fail --max-time 10 --noproxy '*' \
+            --header "X-Consul-Token: $consul_token" \
+            "$consul_addr/v1/kv/$consul_prefix/?recurse" 2>/dev/null || true)
+          if [ -z "$consul_json" ] && [[ "$consul_addr" == *"consul:8500"* ]]; then
+            consul_addr=http://127.0.0.1:8500
+            echo "Consul container alias is unavailable from the host; using the local Consul listener"
+            consul_json=$(curl --silent --fail --max-time 10 --noproxy '*' \
+              --header "X-Consul-Token: $consul_token" \
+              "$consul_addr/v1/kv/$consul_prefix/?recurse" 2>/dev/null || true)
+          fi
+          if [ -n "$consul_json" ] && jq -e 'type == "array"' <<<"$consul_json" >/dev/null 2>&1; then
+            echo "Consul SEP URL settings under the configured prefix (values sanitized):"
+            consul_sep_values=$(jq -r '
+              .[]?
+              | (.Key | ascii_downcase | gsub("_"; "-")) as $key
+              | select(($key | endswith("/sep-gateway/base-url")) or
+                       ($key | endswith("/sep-gateway/token-path")) or
+                       ($key | endswith("/sepgateway/baseurl")) or
+                       ($key | endswith("/sepgateway/tokenpath")))
+              | (.Key | split("/") | .[-2:] | join("/")) as $short_key
+              | (.Value // "" | @base64d) as $value
+              | if (($short_key | ascii_downcase) | contains("baseurl")) or
+                   (($short_key | ascii_downcase) | contains("base-url")) then
+                  "BaseUrl=" + (($value | sub("//[^/@]*@"; "//[redacted]@") | sub("[?#].*$"; "") | tojson))
+                else
+                  "TokenPath=" + (($value | sub("\\?.*$"; "?[redacted]") | tojson))
+                end
+            ' <<<"$consul_json")
+          if [ -n "$consul_sep_values" ]; then
+            printf '%s\n' "$consul_sep_values" | sed 's/^/  /'
+          else
+            echo "No SEP BaseUrl/TokenPath keys found under the configured Consul prefix"
+          fi
+          consul_sep_base_url=$(jq -r '
+            [ .[]?
+              | (.Key | ascii_downcase | gsub("_"; "-")) as $key
+              | select(($key | endswith("/sep-gateway/base-url")) or ($key | endswith("/sepgateway/baseurl")))
+              | (.Value // "" | @base64d)
+            ] | last // empty
+          ' <<<"$consul_json")
+          consul_sep_token_path=$(jq -r '
+            [ .[]?
+              | (.Key | ascii_downcase | gsub("_"; "-")) as $key
+              | select(($key | endswith("/sep-gateway/token-path")) or ($key | endswith("/sepgateway/tokenpath")))
+              | (.Value // "" | @base64d)
+            ] | last // empty
+          ' <<<"$consul_json")
+        else
+          echo "Consul SEP setting read unavailable; continuing with the Vault request probe"
+        fi
+        else
+          echo "Consul SEP setting read skipped: bootstrap address, token, or prefix is missing"
+        fi
+        unset consul_json consul_token
+
+        effective_sep_base_url=${sep_base_override:-${consul_sep_base_url:-${section_base_override:-${appsettings_sep_base_url:-https://sep.shaparak.ir}}}}
+        effective_sep_token_path=${consul_sep_token_path:-${section_path_override:-${appsettings_sep_token_path:-/OnlinePG/OnlinePG}}}
+
+        terminal_id=$(printf '%s' "$vault_json" | jq -er '.data.data.SEP_TERMINAL_ID | strings | select(length > 0)')
+        callback_url=$(printf '%s' "$vault_json" | jq -er '.data.data.SEP_CALLBACK_URL | strings | select(length > 0)')
+        unset vault_json
+        if [ -z "$terminal_id" ] || [ -z "$callback_url" ]; then
+          echo "SEP diagnostic stopped: required Vault keys are empty"
+          exit 1
+        fi
+
+        res_num=$(tr -d '\n-' < /proc/sys/kernel/random/uuid)
+        probe_amount=${SEP_PROBE_AMOUNT:-2480000}
+        case "$probe_amount" in ''|*[!0-9]*|0*) echo "SEP_PROBE_AMOUNT must be a positive integer"; exit 2 ;; esac
+        echo "Synthetic SEP token request amount: $probe_amount"
+        payload=$(jq -nc --arg terminal "$terminal_id" --arg callback "$callback_url" --arg res "$res_num" --argjson amount "$probe_amount" \
+          '{action:"token", TerminalId:$terminal, Amount:$amount, ResNum:$res, RedirectUrl:$callback, CellNumber:""}')
+        container_probe_res=$(tr -d '\n-' < /proc/sys/kernel/random/uuid)
+        container_probe_payload=$(jq -nc --arg terminal "$terminal_id" --arg callback "$callback_url" --arg res "$container_probe_res" --argjson amount "$probe_amount" \
+          '{action:"token", TerminalId:$terminal, Amount:$amount, ResNum:$res, RedirectUrl:$callback, CellNumber:""}')
+        unset terminal_id callback_url res_num container_probe_res
+
+        probe_input=$(jq -nc --arg base "$effective_sep_base_url" --arg path "$effective_sep_token_path" --argjson payload "$container_probe_payload" \
+          '{baseUrl:$base,tokenPath:$path,payload:$payload}')
+        payment_image=$(docker inspect --format '{{.Config.Image}}' payment-service)
+        echo "SEP request from .NET HttpClient inside the Payment network namespace (response body content is not logged):"
+        printf '%s' "$probe_input" | docker run --pull=never --rm -i \
+          --network container:payment-service \
+          --volume "$SEP_PROBE_DIR:/probe:ro" --user 0:0 \
+          --entrypoint dotnet "$payment_image" /probe/NikPlusSepProbe.dll
+        unset probe_input effective_sep_base_url effective_sep_token_path
+        set +e
+        printf '%s' "$payload" | curl --silent --show-error --max-time 25 "${curl_route[@]}" \
+          -H 'Content-Type: application/json' \
+          --data-binary @- \
+          --dump-header "$tmpdir/headers" \
+          --output "$tmpdir/body" \
+          --write-out 'SEP HTTP=%{http_code} remote_ip=%{remote_ip} content_type=%{content_type}\n' \
+          'https://sep.shaparak.ir/OnlinePG/OnlinePG'
+        curl_status=$?
+        set -e
+        unset payload
+        echo "SEP curl exit: $curl_status"
+        server_header=$(awk 'tolower($1) == "server:" {sub(/^[^:]*:[[:space:]]*/, ""); gsub("\\r", ""); print; exit}' "$tmpdir/headers" 2>/dev/null || true)
+        if [ -n "$server_header" ]; then
+          echo "SEP response server header: ${server_header:0:120}"
+        fi
+        if jq -e . "$tmpdir/body" >/dev/null 2>&1; then
+          sep_status=$(jq -r '.status // ""' "$tmpdir/body")
+          sep_error=$(jq -r '.errorCode // ""' "$tmpdir/body")
+          token_present=$(jq -r 'if (.token | type) == "string" and (.token | length) > 0 then "yes" else "no" end' "$tmpdir/body")
+          echo "SEP JSON status=$sep_status error_code=$sep_error token_returned=$token_present"
+        else
+          body_bytes=$(wc -c < "$tmpdir/body" | tr -d ' ')
+          echo "SEP response was not JSON; body bytes=$body_bytes"
+        fi
+
+        payment_pid=$(docker inspect --format '{{.State.Pid}}' payment-service)
+        case "$payment_pid" in ''|*[!0-9]*) payment_pid=0 ;; esac
+        container_probe_exit=125
+        if docker exec payment-service sh -c 'command -v curl >/dev/null 2>&1'; then
+          echo "SEP request from inside the Payment container (HTTP/1.1 chunked, response body discarded):"
+          set +e
+          printf '%s' "$container_probe_payload" | docker exec -i payment-service curl \
+            --silent --show-error --max-time 25 --http1.1 "${curl_route[@]}" \
+            -H 'Content-Type: application/json; charset=utf-8' \
+            -H 'Transfer-Encoding: chunked' \
+            --data-binary @- \
+            --output - \
+            --write-out '%{stderr}Payment container SEP HTTP=%{http_code} remote_ip=%{remote_ip} content_type=%{content_type}\n' \
+            'https://sep.shaparak.ir/OnlinePG/OnlinePG' > "$tmpdir/payment-container-body"
+          container_probe_exit=$?
+          set -e
+          echo "Payment container curl probe exit: $container_probe_exit"
+          if jq -e . "$tmpdir/payment-container-body" >/dev/null 2>&1; then
+            sep_status=$(jq -r '.status // ""' "$tmpdir/payment-container-body")
+            sep_error=$(jq -r '.errorCode // ""' "$tmpdir/payment-container-body")
+            token_present=$(jq -r 'if (.token | type) == "string" and (.token | length) > 0 then "yes" else "no" end' "$tmpdir/payment-container-body")
+            echo "Payment container SEP JSON status=$sep_status error_code=$sep_error token_returned=$token_present"
+          else
+            echo "Payment container SEP response was not JSON"
+          fi
+        elif command -v nsenter >/dev/null 2>&1 && [ "$payment_pid" -gt 1 ] && [ "$(id -u)" -eq 0 ]; then
+          echo "SEP request from Payment network namespace via nsenter (HTTP/1.1 chunked, response body discarded):"
+          set +e
+          printf '%s' "$container_probe_payload" | nsenter -t "$payment_pid" -n -- \
+            curl --silent --show-error --max-time 25 "${curl_route[@]}" --http1.1 \
+            -H 'Content-Type: application/json; charset=utf-8' \
+            -H 'Transfer-Encoding: chunked' \
+            --data-binary @- \
+            --output /dev/null \
+            --write-out 'Payment namespace SEP HTTP=%{http_code} remote_ip=%{remote_ip} content_type=%{content_type}\n' \
+            'https://sep.shaparak.ir/OnlinePG/OnlinePG'
+          nsenter_probe_exit=$?
+          set -e
+          echo "Payment nsenter probe exit: $nsenter_probe_exit"
+          if [ "$nsenter_probe_exit" -eq 0 ]; then
+            container_probe_exit=0
+          fi
+        fi
+        if [ "$container_probe_exit" -ne 0 ]; then
+          echo "In-container curl was unavailable; trying a temporary diagnostic container"
+          diag_image=curlimages/curl:8.12.1
+          pulled_diag_image=false
+          if ! docker image inspect "$diag_image" >/dev/null 2>&1; then
+            if docker pull "$diag_image" >"$tmpdir/docker-pull.log" 2>&1; then
+              pulled_diag_image=true
+            else
+              echo "Payment namespace probe skipped: diagnostic image is unavailable"
+              tail -n 4 "$tmpdir/docker-pull.log" | sed 's/^/docker pull: /'
+            fi
+          fi
+          if docker image inspect "$diag_image" >/dev/null 2>&1; then
+            set +e
+            printf '%s' "$container_probe_payload" | docker run --pull=never --rm -i \
+              --network container:payment-service --entrypoint curl "$diag_image" \
+              --silent --show-error --max-time 25 --http1.1 --noproxy '*' \
+              -H 'Content-Type: application/json; charset=utf-8' \
+              -H 'Transfer-Encoding: chunked' \
+              --data-binary @- \
+              --output - \
+              --write-out '%{stderr}Payment namespace SEP HTTP=%{http_code} remote_ip=%{remote_ip} content_type=%{content_type}\n' \
+              'https://sep.shaparak.ir/OnlinePG/OnlinePG' > "$tmpdir/payment-container-body"
+            container_probe_exit=$?
+            set -e
+            echo "Payment sidecar probe exit: $container_probe_exit"
+            if jq -e . "$tmpdir/payment-container-body" >/dev/null 2>&1; then
+              sep_status=$(jq -r '.status // ""' "$tmpdir/payment-container-body")
+              sep_error=$(jq -r '.errorCode // ""' "$tmpdir/payment-container-body")
+              token_present=$(jq -r 'if (.token | type) == "string" and (.token | length) > 0 then "yes" else "no" end' "$tmpdir/payment-container-body")
+              echo "Payment namespace SEP JSON status=$sep_status error_code=$sep_error token_returned=$token_present"
+            else
+              echo "Payment namespace SEP response was not JSON"
+            fi
+          fi
+          if [ "$pulled_diag_image" = true ]; then
+            docker image rm "$diag_image" >/dev/null 2>&1 || true
+          fi
+        fi
+        unset container_probe_payload
+        echo "Returned token was not opened; no bank page or payment confirmation was submitted."
+      ENDSSH
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      changes:
+        - .gitlab-ci-docs.yml
+        - .ci/nikplus-sep-probe/**/*
+      when: manual
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      changes:
+        - .gitlab-ci-docs.yml
+        - .ci/nikplus-sep-probe/**/*
+      when: manual
+  needs:
+    - job: validate:nikplus-sep-probe
+      artifacts: true
+  allow_failure: true
+  tags:
+    - docker

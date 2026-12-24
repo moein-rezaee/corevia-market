@@ -1,0 +1,156 @@
+pattern: roadmap.create-or-update
+roadmap:
+  title: Payment Service Repo Migration and IranTarakonesh Provider Roadmap
+  path: corevia-market/docs/roadmaps/services/payment-service-repo-migration-roadmap.fa.md
+  owner: Platform Engineering
+  status: Draft
+language:
+  primary: fa
+  bilingual_required: true
+intent:
+  purpose: Extract PaymentService out of the corevia-market monorepo into its own standards-connected repo (corevia-payment) with independent CI/CD, and add IranTarakonesh as a second payment provider through an inbound callback reachable only via the existing Traefik ingress and server 157.
+  endpoint:
+    - PaymentService source lives only in corevia-payment; no PaymentService source or project reference remains inside corevia-market.
+    - corevia-payment is registered in corevia-standards' services registry and reflected in corevia-knowledge without manual edits.
+    - IranTarakonesh is a working payment provider (Start + inbound Callback) reachable only through the callback domain resolved by DEC-009, routed via the existing Traefik ingress on vpn-01 through server 157's whitelisted IP.
+    - A real end-to-end payment against IranTarakonesh's test environment is verified, persisted, and idempotent, without disturbing the existing Sep provider path.
+    - No raw secret (client_secret, AccessKey, ArvanCloud API key, merchant callback token) is stored in this roadmap or any committed file.
+  scope:
+    - New corevia-payment repo identity, local/GitLab naming, and standards bootstrap via service-repo.provision.
+    - Monorepo-extract source migration of PaymentService (and any shared dependency it needs) from corevia-market.
+    - Registration of corevia-payment in the Corevia Standards services registry and Corevia Knowledge graph.
+    - An independent CI/CD pipeline for corevia-payment, decoupled from corevia-market's pipeline.
+    - IranTarakonesh provider adapter (StartAsync/VerifyAsync), its inbound callback endpoint, and its network exposure through the existing Traefik/NetBird path and server 157.
+    - End-to-end verification and cutover of any consumer (gateway routes, service discovery) from corevia-market's PaymentService to corevia-payment.
+  out_of_scope:
+    - Changing the existing Sep provider behavior or the tested payment rule owned by market-payment-profile-roadmap.fa.md.
+    - Standing up new Traefik or NetBird infrastructure; both are already the active, completed ingress/overlay on vpn-01 and are only consumed, not migrated, by this roadmap.
+    - Implementing a customer browser return-redirect for IranTarakonesh; the approved scenario for this roadmap is the server-to-server callback only.
+    - Bringing up a dedicated Identity Server instance; the IranTarakonesh callback endpoint is anonymous with a static shared-secret check, not a Corevia Identity JWT policy.
+links:
+  parent: corevia-market/docs/roadmaps/payment-platform-roadmap.fa.md
+  depends_on:
+    - corevia-standards/patterns/service-repo.provision/README.fa.md
+    - corevia-bridge/values/service-repos/catalog.yaml
+    - corevia-market/docs/roadmaps/market-payment-profile-roadmap.fa.md
+    - corevia-bridge/docs/roadmaps/vpn-traefik-ingress-migration-roadmap.fa.md
+    - corevia-bridge/docs/roadmaps/vpn-netbird-private-network-migration-roadmap.fa.md
+    - corevia-market/docs/decisions/payment-service-repo-migration-decision-log.fa.md
+    - corevia-market/docs/specs/payment-service-irantarakonesh-integration.fa.md
+    - corevia-market/docs/specs/payment-service-irantarakonesh-business-spec.fa.md
+    - corevia-market/PaymentService/docker-compose.yml
+    - corevia-market/.gitlab-ci.yml
+  updates:
+    - PaymentService
+    - corevia-bridge
+    - corevia-payment
+    - corevia-knowledge
+    - corevia-standards/registries/services.yaml
+sections:
+  pattern_detection_gate: true
+  phases:
+    - name: Repo Identity, Standards Connection and GitLab Bootstrap
+      tasks:
+        - Record the approved naming decision (slug payment, local corevia-payment, GitLab path corevia/payment).
+        - Add corevia-bridge/values/service-repos/payment.yaml following the service-repo.provision schema and the catalog.yaml precedent.
+        - Validate and plan the values through service-repo.provision before any apply.
+        - Bootstrap AGENTS.md, .corevia/follows.yaml, .corevia/skills.yaml, .corevia/validators.yaml, OpenSpec, TestSpec, and roadmap entrypoint in corevia-payment.
+      acceptance:
+        - corevia-payment exists both locally and on GitLab at corevia/payment with the correct visibility and branch protection.
+        - corevia-payment follows a pinned corevia-standards version and does not copy shared rules into its own repo.
+        - service-repo.provision validate/plan reports no blocked_reason.
+    - name: Monorepo Extraction of PaymentService
+      tasks:
+        - Snapshot-copy PaymentService (and any shared project it depends on) from corevia-market into corevia-payment using source.mode monorepo-extract.
+        - Prune build artifacts and IDE state (bin, obj, .vs, .idea, .DS_Store) from the extracted snapshot.
+        - Apply any required path rewrites for shared project references.
+        - Build and run the existing PaymentService test suite standalone inside corevia-payment.
+      acceptance:
+        - corevia-payment builds and its existing test suite passes without depending on corevia-market's solution context.
+        - The corevia-market copy of PaymentService is left untouched and frozen until the cutover phase.
+        - No PaymentService file is silently dropped from the extraction (source and destination file lists are diffed and reconciled).
+    - name: Standards Registry and Knowledge Integration
+      tasks:
+        - Register corevia-payment in corevia-standards/registries/services.yaml.
+        - Trigger corevia-knowledge's existing source-driven generation so corevia-payment's structure appears under knowledge/generated and knowledge/registry.
+        - Cross-link this roadmap and corevia-payment from the relevant Knowledge index.
+      acceptance:
+        - corevia-payment is discoverable in the services registry.
+        - The Knowledge graph includes corevia-payment nodes without any manual edit to knowledge/generated.
+    - name: Independent CI/CD Pipeline
+      tasks:
+        - Create a standalone build/test/publish pipeline for corevia-payment by copying the exact pattern of the existing build:payment-service/deploy:payment-service jobs in market/.gitlab-ci.yml (per DEC-012).
+        - Set the image/container/deploy-path namespace separately per DEC-011 (image nexus.getcorevia.ir:8083/corevia-payment:$VERSION, container corevia-payment, deploy path ~/workspace/services/prod/corevia-payment/ on server 155), never overwriting or stopping the existing payment-service instance.
+        - During the coexistence window, use a temporary host port different from 5273 so the two containers never bind the same port at once.
+        - Configure branch protection for main and develop matching the service-repo.provision branches contract.
+        - Decouple the new pipeline from corevia-market's pipeline definition.
+      acceptance:
+        - A real commit to corevia-payment runs its own pipeline to a green result without invoking or depending on corevia-market's pipeline.
+        - corevia-payment deploys and is healthy on server 155 without touching or stopping the existing payment-service container, image, or port.
+        - Branch protection on corevia-payment matches the approved contract (main protected).
+    - name: IranTarakonesh Provider Adapter
+      tasks:
+        - Add PaymentProvider.IranTarakonesh to the domain enum.
+        - Add a new PaymentService.BankGateway.IranTarakonesh project implementing IPaymentGateway (StartAsync token acquisition and invoice creation, VerifyAsync).
+        - Add IranTarakoneshGatewayOptions bound to the IRANTARAKONESH_CLIENT_ID, IRANTARAKONESH_CLIENT_SECRET, IRANTARAKONESH_ACCESS_KEY_INVOICE, IRANTARAKONESH_ACCESS_KEY_REPORT, IRANTARAKONESH_MERCHANT_CODE, IRANTARAKONESH_BASE_URL, and IRANTARAKONESH_TEST_URL keys under the existing nikplus/online-shop/prd/payment-service Vault path (per DEC-008), never from committed values.
+        - Add JWT token caching and refresh (60-minute expiry) inside the adapter.
+        - Add IPaymentRepository.GetByProviderPaymentIdAsync and its EF implementation, since IranTarakonesh assigns its own refNum instead of echoing our PaymentId.
+      acceptance:
+        - StartAsync against IranTarakonesh's test environment returns a real redirect link and stores the returned refNum as ProviderPaymentId.
+        - The existing Sep provider path is unmodified and its tests remain green.
+    - name: Inbound Callback Endpoint and Network Exposure
+      tasks:
+        - Confirm DEC-009 (callback domain consistency) is Accepted before starting this phase; do not build a domain that contradicts its resolution.
+        - Add POST v1/api/Payment/Callback/IranTarakonesh as AllowAnonymous, authenticated by the IRANTARAKONESH_CALLBACK_SHARED_SECRET key instead of a Corevia Identity JWT policy.
+        - Route the callback domain resolved by DEC-009 through the existing Traefik ingress on vpn-01 to corevia-payment on server 157 only, source-driven (no manual server edit).
+        - Register any new DNS record needed for that domain via ArvanCloud only if it does not already resolve, using the API key from environment/Vault at execution time only.
+        - Implement the route so Phase 6 rollback (per DEC-010) is a values-file change only: disabling the Traefik route and disabling provider=IranTarakonesh at Start time, with no code change or redeploy required.
+      acceptance:
+        - An external POST to the DEC-009-resolved callback domain reaches corevia-payment's Callback/IranTarakonesh endpoint only through server 157's whitelisted IP.
+        - A request without the correct shared secret is rejected.
+        - No credential (ArvanCloud API key, shared secret) appears in any committed file.
+        - Disabling the route (rollback drill) stops new callbacks from reaching the endpoint without any code change or redeploy.
+    - name: End-to-End Verification
+      tasks:
+        - Obtain a real refNum directly from IranTarakonesh's test API (token + invoice issuance) and associate it with a test Payment row without going through our own Start endpoint (per DEC-007, no Identity Server is stood up for this phase).
+        - Send a callback payload for that refNum to the new Callback/IranTarakonesh endpoint and confirm the Payment row and its post-processing side effects.
+        - Replay the same callback to confirm idempotent handling (no duplicate side effects).
+      acceptance:
+        - Payment.Status is Succeeded with ProviderTrackingCode set, and the purpose-specific post-processing side effects run exactly once.
+        - A duplicate callback for the same refNum does not repeat the post-processing side effects.
+        - A full Start-through-Verify chain test (which would require the Identity Server) is explicitly out of scope for this phase, per DEC-007.
+    - name: Cutover and Market Decommission
+      tasks:
+        - Repoint gateway routing (ocelot.payment.json) and any service-discovery entries from corevia-market's PaymentService to corevia-payment, in a way that reverts with a single git revert or value change (per DEC-010).
+        - Update corevia-market's PAYMENT_* docs and market-payment-profile-roadmap.fa.md to reference the new repo location.
+        - Observe a grace period after End-to-End Verification passes before removing PaymentService source from corevia-market, so Phase 8 rollback stays possible for that window (per DEC-010 and DEC-006).
+        - Remove PaymentService source from corevia-market only after the grace period and with explicit approval (per DEC-006).
+      acceptance:
+        - No PaymentService source or project reference remains inside corevia-market.
+        - All real traffic paths (gateway, discovery) resolve to corevia-payment.
+        - Reverting the gateway/discovery repoint alone (without restoring deleted source) is proven possible during the grace period.
+  definition_of_done:
+    - PaymentService lives only in the independent, standards-connected corevia-payment repo, with its own GitLab project and CI/CD, and no source duplication inside corevia-market.
+    - corevia-payment is registered in the Corevia Standards services registry and reflected in Corevia Knowledge without manual edits.
+    - IranTarakonesh is a fully working payment provider (Start + inbound Callback) reachable only through the callback domain resolved by DEC-009, routed via the existing Traefik ingress on vpn-01 through server 157's whitelisted IP, with zero manual server-side changes.
+    - A real end-to-end payment against IranTarakonesh's test environment is verified, persisted, and idempotent, without disturbing the existing Sep provider path.
+    - No raw secret is stored in this roadmap or any committed file; all such values are sourced from environment variables or Vault at execution time.
+  validation:
+    - The roadmap.create-or-update and roadmap-phase.execute values both pass their schemas.
+    - service-repo.provision values for payment.yaml pass validate/plan before any apply.
+    - Roadmap links (parent, depends_on, updates) resolve to existing files.
+    - No raw secret (client_secret, AccessKey, ArvanCloud API key, shared callback secret) is present in any file this roadmap touches.
+  update_policy:
+    allowed:
+      - Add verification evidence and status updates per phase.
+      - Add a new payment provider after IranTarakonesh ships, following the same adapter pattern.
+    requires_decision:
+      - Delete PaymentService source from corevia-market before End-to-End Verification has passed.
+      - Change the approved repo naming (payment / corevia-payment / corevia/payment) after Repo Identity phase is applied.
+      - Change the public callback domain after it is registered with IranTarakonesh.
+  changelog: true
+  metadata: true
+safety:
+  preserve_existing_history: true
+  no_delete_without_approval: true
+  no_raw_secrets: true

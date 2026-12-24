@@ -1,0 +1,48 @@
+{
+  "Routes": [
+    {
+      "DownstreamPathTemplate": "/v1/api/Payment/Callback/{everything}",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [{ "Host": "payment-service", "Port": 5273 }],
+      "UpstreamPathTemplate": "/v1/api/Payment/Callback/{everything}",
+      "UpstreamHttpMethod": ["POST"],
+      "SwaggerKey": "payment"
+    },
+    {
+      "DownstreamPathTemplate": "/v1/api/Payment/{everything}",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [{ "Host": "payment-service", "Port": 5273 }],
+      "UpstreamPathTemplate": "/v1/api/Payment/{everything}",
+      "UpstreamHttpMethod": ["GET", "POST"],
+      "SwaggerKey": "payment",
+      "AuthenticationOptions": {
+        "AuthenticationProviderKey": "Bearer",
+        "AllowedScopes": [ "payment.self", "payment.write" ]
+      }
+    },
+    {
+      "DownstreamPathTemplate": "/v1/api/Me/Payments/{everything}",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [{ "Host": "payment-service", "Port": 5273 }],
+      "UpstreamPathTemplate": "/v1/api/Me/Payments/{everything}",
+      "UpstreamHttpMethod": ["GET"],
+      "SwaggerKey": "payment",
+      "AuthenticationOptions": {
+        "AuthenticationProviderKey": "Bearer",
+        "AllowedScopes": [ "payment.self", "payment.write" ]
+      }
+    },
+    {
+      "DownstreamPathTemplate": "/v1/api/Me/Payments",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [{ "Host": "payment-service", "Port": 5273 }],
+      "UpstreamPathTemplate": "/v1/api/Me/Payments",
+      "UpstreamHttpMethod": ["GET"],
+      "SwaggerKey": "payment",
+      "AuthenticationOptions": {
+        "AuthenticationProviderKey": "Bearer",
+        "AllowedScopes": [ "payment.self", "payment.write" ]
+      }
+    }
+  ]
+}

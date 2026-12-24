@@ -1,0 +1,62 @@
+services:
+  invoiceservice:
+    image: ${REGISTRY:-nexus.getcorevia.ir:8083}/invoice-service:${INVOICE_APP_VERSION:-1.0.33}
+    container_name: invoice-service
+    build:
+      context: ..
+      dockerfile: InvoiceService/InvoiceService.Api/Dockerfile
+      args:
+        DOCKER_REGISTRY: ${REGISTRY:-nexus.getcorevia.ir:8083}
+      secrets:
+        - nuget_config
+    env_file:
+    - ./InvoiceService.Api/.env
+    environment:
+    - DOTNET_GCHeapHardLimitPercent=70
+    ports:
+    - 5272:5272
+    volumes:
+    - type: bind
+      source: ./InvoiceService.Api/appsettings.json
+      target: /app/appsettings.json
+    - type: bind
+      source: ./InvoiceService.Api/.env
+      target: /app/.env
+    networks:
+    - services
+    - data
+    - messaging
+    stop_grace_period: 30s
+    healthcheck:
+      test:
+      - CMD
+      - curl
+      - -fsS
+      - http://localhost:5272/health
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    restart: always
+    logging:
+      driver: json-file
+      options:
+        max-size: 20m
+        max-file: '5'
+    deploy:
+      resources:
+        limits:
+          cpus: '0.80'
+          memory: 1024M
+        reservations:
+          memory: 512M
+networks:
+  services:
+    external: true
+  data:
+    external: true
+  messaging:
+    external: true
+secrets:
+  nuget_config:
+    environment: NUGET_CONFIG

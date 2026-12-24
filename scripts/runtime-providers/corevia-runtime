@@ -1,0 +1,274 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "json"
+require "net/http"
+require "openssl"
+require "uri"
+require "yaml"
+
+def usage
+  warn <<~TEXT
+    Usage:
+      corevia-runtime validate --manifest <file> [--repo-root <dir>] [--live]
+      corevia-runtime sync --manifest <file> [--repo-root <dir>] --delete-forbidden-consul-keys
+
+    Contract:
+      CONFIG_CENTER_PREFIX=<company>/<project>/<environment>/<service>
+      VAULT_MOUNT=<company>/<project>
+      SECRET_STORE_PATH=<environment>/<service>
+  TEXT
+end
+
+def parse_args(argv)
+  result = { action: argv.shift, repo_root: Dir.pwd, live: false, delete_forbidden_consul_keys: false }
+
+  until argv.empty?
+    key = argv.shift
+    case key
+    when "--manifest"
+      result[:manifest] = argv.shift
+    when "--repo-root"
+      result[:repo_root] = argv.shift
+    when "--live"
+      result[:live] = true
+    when "--delete-forbidden-consul-keys"
+      result[:delete_forbidden_consul_keys] = true
+    else
+      raise ArgumentError, "unknown argument: #{key}"
+    end
+  end
+
+  result
+end
+
+def load_yaml(path)
+  YAML.safe_load(File.read(path), permitted_classes: [], aliases: false)
+end
+
+def read_env_file(path)
+  values = {}
+  File.readlines(path, chomp: true).each do |line|
+    next if line.strip.empty? || line.lstrip.start_with?("#")
+    next unless line.include?("=")
+
+    key, value = line.split("=", 2)
+    values[key.strip] = value.to_s.strip
+  end
+  values
+end
+
+def flatten_json(object, prefix = [], result = {})
+  case object
+  when Hash
+    object.each do |key, value|
+      flatten_json(value, prefix + [key.to_s], result)
+    end
+  when Array
+    object.each_with_index do |value, index|
+      flatten_json(value, prefix + [index.to_s], result)
+    end
+  else
+    result[prefix.join(":")] = object
+  end
+  result
+end
+
+def kebab_segment(segment)
+  segment
+    .gsub(/([a-z0-9])([A-Z])/, '\1-\2')
+    .gsub(/[_\s:]+/, "-")
+    .downcase
+end
+
+def config_key_to_consul_relative(key)
+  key.split(":").map { |part| kebab_segment(part) }.join("/")
+end
+
+def http_request(method, url, headers = {})
+  uri = URI(url)
+  http = Net::HTTP.new(uri.host, uri.port)
+  http.use_ssl = uri.scheme == "https"
+  http.verify_mode = OpenSSL::SSL::VERIFY_NONE if http.use_ssl?
+  http.open_timeout = 10
+  http.read_timeout = 30
+
+  request_class = case method
+                  when :get then Net::HTTP::Get
+                  when :delete then Net::HTTP::Delete
+                  else raise ArgumentError, "unsupported method #{method}"
+                  end
+  request = request_class.new(uri)
+  headers.each { |key, value| request[key] = value unless value.to_s.empty? }
+  http.request(request)
+end
+
+def json_response(response)
+  JSON.parse(response.body)
+rescue JSON::ParserError
+  nil
+end
+
+def live_config
+  {
+    consul_addr: ENV["CONSUL_HTTP_ADDR"].to_s.sub(%r{/\z}, ""),
+    consul_token: ENV["CONSUL_HTTP_TOKEN"].to_s,
+    vault_addr: ENV["VAULT_ADDR"].to_s.sub(%r{/\z}, ""),
+    vault_token: ENV["VAULT_TOKEN"].to_s
+  }
+end
+
+def require_live!(cfg, errors)
+  errors << "CONSUL_HTTP_ADDR is required for live provider validation" if cfg[:consul_addr].empty?
+  errors << "CONSUL_HTTP_TOKEN is required for live provider validation" if cfg[:consul_token].empty?
+  errors << "VAULT_ADDR is required for live provider validation" if cfg[:vault_addr].empty?
+  errors << "VAULT_TOKEN is required for live provider validation" if cfg[:vault_token].empty?
+end
+
+def validate_service(service, manifest, repo_root, live, cfg, sync_delete)
+  errors = []
+  warnings = []
+  name = service.fetch("name")
+  env_path = File.expand_path(service.fetch("envFile"), repo_root)
+  appsettings_path = File.expand_path(service.fetch("appsettingsFile"), repo_root)
+  environment = service["environment"] || manifest.fetch("environment")
+  company = service["company"] || manifest.fetch("company")
+  project = service["project"] || manifest.fetch("project")
+  expected_vault_mount = service["vaultMount"] || manifest["vaultMount"] || "#{company}/#{project}"
+  expected_config_prefix = service["configCenterPrefix"] || "#{company}/#{project}/#{environment}/#{name}"
+  expected_secret_path = service["secretStorePath"] || "#{environment}/#{name}"
+  forbidden_consul_keys = service["forbiddenConsulKeys"] || manifest["forbiddenConsulKeys"] || ["secret-store/vault/mount"]
+
+  unless File.file?(env_path)
+    errors << "#{name}: env file not found: #{service.fetch("envFile")}"
+    return [errors, warnings]
+  end
+
+  unless File.file?(appsettings_path)
+    errors << "#{name}: appsettings file not found: #{service.fetch("appsettingsFile")}"
+    return [errors, warnings]
+  end
+
+  env = read_env_file(env_path)
+  errors << "#{name}: CONFIG_CENTER_PREFIX must be #{expected_config_prefix}, got #{env["CONFIG_CENTER_PREFIX"].inspect}" unless env["CONFIG_CENTER_PREFIX"] == expected_config_prefix
+  errors << "#{name}: VAULT_MOUNT must be #{expected_vault_mount}, got #{env["VAULT_MOUNT"].inspect}" unless env["VAULT_MOUNT"] == expected_vault_mount
+  errors << "#{name}: SECRET_STORE_PATH must be #{expected_secret_path}, got #{env["SECRET_STORE_PATH"].inspect}" unless env["SECRET_STORE_PATH"] == expected_secret_path
+  if env["SECRET_STORE_PATH"].to_s.start_with?("#{expected_vault_mount}/")
+    errors << "#{name}: SECRET_STORE_PATH must be inside the mount and must not include VAULT_MOUNT"
+  end
+
+  appsettings = JSON.parse(File.read(appsettings_path))
+  flat = flatten_json(appsettings)
+  errors << "#{name}: appsettings must not define SecretStore:Vault:Mount; use VAULT_MOUNT in .env" if flat.key?("SecretStore:Vault:Mount")
+  errors << "#{name}: appsettings must not define SecretStore:MountPath; use VAULT_MOUNT in .env" if flat.key?("SecretStore:MountPath")
+
+  if service["consulRequiredFromAppsettings"] != false
+    ignored = Array(service["appsettingsConsulIgnoreKeys"] || manifest["appsettingsConsulIgnoreKeys"])
+    flat.each_key do |key|
+      next if ignored.any? { |pattern| File.fnmatch?(pattern, key, File::FNM_CASEFOLD) }
+      relative = config_key_to_consul_relative(key)
+      next if relative.empty?
+      next if relative.start_with?("secret-store/")
+      warnings << "#{name}: appsettings key should have a Consul counterpart: #{expected_config_prefix}/#{relative}"
+    end
+  end
+
+  if live
+    consul_headers = { "X-Consul-Token" => cfg[:consul_token] }
+    vault_headers = { "X-Vault-Token" => cfg[:vault_token] }
+
+    consul_url = "#{cfg[:consul_addr]}/v1/kv/#{expected_config_prefix}?recurse=true"
+    consul_response = http_request(:get, consul_url, consul_headers)
+    if consul_response.code.to_i == 404
+      errors << "#{name}: Consul prefix is missing/unreadable: #{expected_config_prefix}"
+    elsif consul_response.code.to_i >= 400
+      errors << "#{name}: Consul prefix read failed: #{expected_config_prefix} HTTP #{consul_response.code}"
+    end
+
+    forbidden_consul_keys.each do |relative|
+      key = "#{expected_config_prefix}/#{relative}"
+      forbidden_response = http_request(:get, "#{cfg[:consul_addr]}/v1/kv/#{key}", consul_headers)
+      if forbidden_response.code.to_i == 200
+        if sync_delete
+          delete_response = http_request(:delete, "#{cfg[:consul_addr]}/v1/kv/#{key}", consul_headers)
+          errors << "#{name}: failed to delete forbidden Consul key #{key}: HTTP #{delete_response.code}" if delete_response.code.to_i >= 400
+        else
+          errors << "#{name}: forbidden Consul key exists: #{key}"
+        end
+      elsif forbidden_response.code.to_i >= 400 && forbidden_response.code.to_i != 404
+        errors << "#{name}: forbidden Consul key check failed for #{key}: HTTP #{forbidden_response.code}"
+      end
+    end
+
+    vault_url = "#{cfg[:vault_addr]}/v1/#{expected_vault_mount}/data/#{expected_secret_path}"
+    vault_response = http_request(:get, vault_url, vault_headers)
+    if vault_response.code.to_i == 404
+      errors << "#{name}: Vault secret path is missing/unreadable: #{expected_vault_mount}/data/#{expected_secret_path}"
+    elsif vault_response.code.to_i >= 400
+      errors << "#{name}: Vault secret path read failed: #{expected_vault_mount}/data/#{expected_secret_path} HTTP #{vault_response.code}"
+    else
+      required = Array(service["requiredSecretKeys"])
+      if required.any?
+        payload = json_response(vault_response)
+        data = payload.dig("data", "data") if payload.is_a?(Hash)
+        required.each do |key|
+          errors << "#{name}: required Vault key is missing: #{key}" unless data.is_a?(Hash) && data.key?(key)
+        end
+      end
+    end
+  end
+
+  [errors, warnings]
+rescue JSON::ParserError => e
+  [["#{name}: invalid appsettings JSON: #{e.message}"], warnings]
+end
+
+begin
+  args = parse_args(ARGV)
+  unless %w[validate sync].include?(args[:action]) && args[:manifest]
+    usage
+    exit 2
+  end
+
+  manifest_path = File.expand_path(args[:manifest], Dir.pwd)
+  manifest = load_yaml(manifest_path)
+  repo_root = File.expand_path(args[:repo_root], Dir.pwd)
+  errors = []
+  warnings = []
+
+  %w[company project environment services].each do |key|
+    errors << "manifest missing #{key}" unless manifest.key?(key)
+  end
+  errors << "manifest.services must be a non-empty array" unless manifest["services"].is_a?(Array) && manifest["services"].any?
+
+  cfg = live_config
+  live = args[:live] || args[:action] == "sync"
+  require_live!(cfg, errors) if live
+
+  if errors.empty?
+    manifest["services"].each do |service|
+      svc_errors, svc_warnings = validate_service(
+        service,
+        manifest,
+        repo_root,
+        live,
+        cfg,
+        args[:action] == "sync" && args[:delete_forbidden_consul_keys]
+      )
+      errors.concat(svc_errors)
+      warnings.concat(svc_warnings)
+    end
+  end
+
+  warnings.each { |warning| puts "WARN #{warning}" } if ENV["COREVIA_RUNTIME_VERBOSE"] == "1"
+
+  if errors.any?
+    errors.each { |error| warn "ERROR #{error}" }
+    exit 1
+  end
+
+  puts "Runtime provider contract passed for #{manifest["services"].length} service(s)."
+rescue StandardError => e
+  warn "ERROR #{e.message}"
+  exit 1
+end

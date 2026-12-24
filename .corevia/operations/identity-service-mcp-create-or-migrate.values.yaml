@@ -1,0 +1,118 @@
+pattern: mcp-service.create-or-migrate
+request:
+  outcome: Add or migrate the IdentityService MCP sibling according to the pinned Corevia MCP Standard.
+  action: auto
+service:
+  repository: corevia-market
+  name: IdentityService
+  serviceRoot: corevia-market/IdentityService
+  apiProject: corevia-market/IdentityService/IdentityService.Api
+  applicationProjects:
+    - corevia-market/IdentityService/IdentityService.Application
+  domainProjects:
+    - corevia-market/IdentityService/IdentityService.Domain
+  infrastructureProjects:
+    - corevia-market/IdentityService/IdentityService.Infrastructure
+    - corevia-market/IdentityService/IdentityService.Infrastructure.Postgres
+mcp:
+  manifest: corevia-market/.corevia/mcp/identity-service.yaml
+  project: corevia-market/IdentityService/IdentityService.Mcp
+  siblingOf: corevia-market/IdentityService/IdentityService.Api
+  discovery: auto
+  sourceSecrets: inventory-only-redacted
+roadmap:
+  path: corevia-market/docs/roadmaps/services/identity-service-mcp-roadmap.fa.md
+  language: fa
+  bilingualRequired: true
+  values: corevia-market/.corevia/operations/identity-service-mcp-roadmap.values.yaml
+contract:
+  standardRef: corevia-standards@0.1.0
+  scopeNamespace: identity.mcp
+  modes: [self, admin, security]
+  delegation: signed-customer-context
+  toolKinds: [atomic, business]
+  applicationDirect: true
+  forbiddenGenericProxy: true
+  requiredSecurity:
+    - server-owned-actor-subject
+    - tenant-scoped-authorization
+    - signed-delegation-anti-replay
+    - exact-sensitive-approval
+    - redacted-audit-and-output
+permissionParity:
+  required: true
+  apiPermissionSource: corevia-market/IdentityService/.corevia/mcp/identity-api-permissions.yaml
+  apiNamespace: Identity
+  mcpNamespace: identity.mcp
+  grantIsolation: explicit-mcp-grant
+  apiGrantDoesNotImplyMcp: true
+  requireUsableTool: true
+  newApiPermissionPolicy: fail-closed
+  orphanPolicy: fail
+  sameRestrictionsRequired: true
+securityPolicy:
+  actorSource: validated-authentication-context
+  subjectSource: server-resolved-only
+  promptAuthorizationForbidden: true
+  selfSelectorInputsForbidden: true
+  adminTenantScoped: true
+  delegationSignedShortLivedBounded: true
+  delegationEscalationForbidden: true
+  securityScopesSeparate: true
+  securityMvpDefault: disabled
+  exactApprovalForSensitiveWrites: true
+  redactedAuditAndOutput: true
+  rawTokensAndSecretsNeverReturned: true
+deployment:
+  profiles:
+    - local-stdio
+    - local-loopback-http
+    - customer-server-https
+    - customer-private-http
+  gatewayCurrentDependency: none
+  localLoopbackSafe: true
+  cloudLocalConnector: true
+  enterpriseFederation: future-optional
+orchestration:
+  detectExisting: true
+  requireRoadmap: true
+  requireContractValidation: true
+  requireApprovalBeforeMutation: true
+  stopOnBlocker: true
+  sequence:
+    - source-inventory
+    - roadmap.create-or-update
+    - mcp-source.create-or-update-or-migrate
+    - mcp-contract.validate
+    - roadmap-phase.execute
+migration:
+  classificationItems:
+    - name: identity-service-mcp-runtime
+      decision: reuse
+      gaps: []
+      target: IdentityService/IdentityService.Mcp
+    - name: identity-service-mcp-tool-contract
+      decision: extend
+      gaps: [future-self-write-and-security-capabilities-require-separate-approval]
+      target: .corevia/mcp/identity-service.yaml
+  compatibilityWindow: 0.1.x-tool-contract-transition
+  rollbackOwner: IdentityService team
+  preserveSourceUntilVerified: true
+  noInsecureRestore: true
+safety:
+  noRawSecrets: true
+  noManualMutation: true
+  noGatewayDependency: true
+  noApiMirror: true
+  noDirectDataAccess: true
+  approvalBeforeMutation: true
+evidence:
+  required:
+    - source-discovery-report
+    - selected-child-pattern
+    - roadmap-gate
+    - child-pattern-validation
+    - contract-validation
+    - approval-boundary
+    - no-raw-secrets-report
+  redacted: true

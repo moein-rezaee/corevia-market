@@ -1,0 +1,15 @@
+{
+  "Response": {
+    "TotalPrice": 0,
+    "TotalCount": 0,
+    "AllDealsTotalPrice": 0,
+    "AllDealsCount": 0,
+    "PendingDealsTotalPrice": 0,
+    "PendingDealsCount": 0,
+    "WonDealsTotalPrice": 0,
+    "WonDealsCount": 0,
+    "LostDealsTotalPrice": 0,
+    "LostDealsCount": 0,
+    "List": []
+  }
+}

@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <Version>1.2.47</Version>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\CatalogService.Application\CatalogService.Application.csproj" />
+    <ProjectReference Include="..\CatalogService.Infrastructure\CatalogService.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\shared\ErrorHandling\ErrorHandling.csproj" />
+    <ProjectReference Include="..\..\shared\Logging\Logging.csproj" />
+    <ProjectReference Include="..\..\shared\Swagger\Swagger.csproj" />
+    <ProjectReference Include="..\..\shared\ConfigLoaderExtension\ConfigLoaderExtension.csproj" />
+    <ProjectReference Include="..\..\shared\CacheService\CacheService.csproj" />
+    <ProjectReference Include="..\..\shared\HttpClientRestExtension\HttpClientRestExtension.csproj" />
+    <ProjectReference Include="..\..\shared\DataSyncExtension\DataSyncExtension.csproj" />
+    <ProjectReference Include="..\..\shared\ServiceAuthExtension\ServiceAuthExtension.csproj" />
+    <ProjectReference Include="..\..\shared\MessagingProvider\MessagingProvider.csproj" />
+    <ProjectReference Include="..\..\shared\EventBus\EventBus.csproj" />
+    <ProjectReference Include="..\..\shared\JwtSecurityExtension\JwtSecurityExtension.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="FluentValidation.AspNetCore" Version="11.3.0" />
+    <PackageReference Include="MediatR" Version="12.2.0" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Versioning" Version="5.1.0" />
+    <PackageReference Include="DotNetEnv" Version="3.1.1" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" Version="9.0.0" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,2375 @@
+# ════════════════════════════════════════════════════════════════
+# OnlineShop - GitLab CI/CD Pipeline
+# Test Phase: Starting with Sepidar Gateway
+# ════════════════════════════════════════════════════════════════
+
+# Include mandatory validation rules
+include:
+  - local: .gitlab-ci-docs.yml
+
+workflow:
+  rules:
+  - if: '$CI_COMMIT_BRANCH == "develop"' # Run pipelines only after changes reach develop
+  - when: never
+
+variables:
+  REGISTRY: "nexus.getcorevia.ir:8083"
+  REGISTRY_NAMESPACE: "corevia"
+  IMAGE_REGISTRY: "${REGISTRY}/${REGISTRY_NAMESPACE}"
+  DEPLOY_USER: "leader"
+  DEPLOY_SSH_USER: "leader"
+  # Server 155 is reached by the platform runner through its NetBird address.
+  DEPLOY_SERVER: "100.79.131.7"
+  # NuGet packages must be restored from Nexus (GitLab runners may not have access to nuget.org).
+  # Nexus runs on the same host as this runner (corevia-platform-01, 10.78.0.2); the public
+  # hostname resolves to the VPN bastion (10.78.0.1), forcing every restore through an
+  # unnecessary hairpin NAT round-trip back to this same machine. That path was the source of
+  # intermittent 401s on live (uncached) package fetches during CI restores. Use the platform
+  # host's own private IP directly to avoid the hairpin -- not "localhost": some validate jobs
+  # run in an isolated `image:`-managed container (no --network host), where localhost is that
+  # container's own loopback, not the host's, but 10.78.0.2 is reachable from both contexts.
+  NUGET_SOURCE: "http://10.78.0.2:8081/repository/nuget-group/index.json"
+  # The isolated runner cannot resolve external CRL/OCSP hosts used by signed packages.
+  # Validate signatures with the locally available revocation data instead of hanging on DNS retries.
+  NUGET_CERT_REVOCATION_MODE: "offline"
+  DOCKER_API_VERSION: "1.44"
+  DOCKER_DRIVER: overlay2
+  DOCKER_TLS_CERTDIR: ""
+  # The runner injects a read-only seed config at /root/.docker/config.json.
+  # Use a job-local directory so docker login can atomically replace config.json.
+  DOCKER_CONFIG: "${CI_PROJECT_DIR}/.docker"
+  # Nexus Docker registry is HTTP-only in this environment. BuildKit is required
+  # for the ephemeral NuGet credential secret; the DinD daemon is configured with
+  # --insecure-registry for the canonical Nexus endpoint.
+  # Builds also use host networking so restore can reach private Nexus from the
+  # Docker build container.
+  DOCKER_BUILDKIT: "1"
+  GIT_DEPTH: 10
+
+stages:
+- validate
+- merge-check
+- build
+- deploy
+
+# Build jobs publish the image to Nexus and load the same image directly on
+# the deployment host. This avoids the GitLab artifact size limit for .NET images.
+
+validate:identity-mcp-runtime:
+  stage: validate
+  image: nexus.getcorevia.ir:8083/dotnet/sdk:9.0
+  before_script:
+  - export NUGET_CONFIG_FILE="$CI_PROJECT_DIR/.nuget.identity-mcp.config"
+  - sh "$CI_PROJECT_DIR/.ci/create-nuget-config.sh" "$NUGET_CONFIG_FILE"
+  script:
+  - dotnet restore IdentityService/IdentityService.Mcp.Tests/IdentityService.Mcp.Tests.csproj --configfile "$NUGET_CONFIG_FILE" --verbosity minimal
+  - dotnet build IdentityService/IdentityService.Mcp/IdentityService.Mcp.csproj --configuration Release --no-restore --nologo
+  - dotnet test IdentityService/IdentityService.Mcp.Tests/IdentityService.Mcp.Tests.csproj --configuration Release --no-restore --nologo --logger "console;verbosity=minimal"
+  - dotnet list IdentityService/IdentityService.Mcp/IdentityService.Mcp.csproj reference
+  - if dotnet list IdentityService/IdentityService.Mcp/IdentityService.Mcp.csproj reference | grep -E -n "IdentityService.Api"; then echo "Identity MCP must not reference IdentityService.Api"; exit 1; fi
+  - if grep -R -n -E --include='*.cs' "IdentityService\.Api|Controller|DbContext|EntityFrameworkCore|ExecuteSql|Repository|SqlConnection|HttpClient" IdentityService/IdentityService.Mcp; then echo "Forbidden transport/data dependency detected in Identity MCP source"; exit 1; fi
+  after_script:
+  - rm -f "$CI_PROJECT_DIR/.nuget.identity-mcp.config"
+  rules:
+  - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    changes:
+    - .gitlab-ci.yml
+    - .ci/create-nuget-config.sh
+    - .ci/validate-identity-mcp-contract.sh
+    - .corevia/mcp/**
+    - .corevia/operations/identity-service-mcp-*.yaml
+    - .corevia/validators.yaml
+    - Corevia.sln
+    - IdentityService/IdentityService.Mcp/**/*
+    - IdentityService/IdentityService.Mcp.Tests/**/*
+    - IdentityService/IdentityService.Application/**/*
+    - IdentityService/IdentityService.Domain/**/*
+    - IdentityService/IdentityService.Infrastructure/**/*
+    - IdentityService/IdentityService.Infrastructure.Database/**/*
+    - corevia-kit/packages/DatabaseConnection/**/*
+    - shared/ConfigLoaderExtension/**/*
+    - shared/Logging/**/*
+  - if: '$CI_COMMIT_BRANCH == "main"'
+    changes:
+    - .gitlab-ci.yml
+    - .ci/create-nuget-config.sh
+    - .ci/validate-identity-mcp-contract.sh
+    - .corevia/mcp/**
+    - .corevia/operations/identity-service-mcp-*.yaml
+    - .corevia/validators.yaml
+    - Corevia.sln
+    - IdentityService/IdentityService.Mcp/**/*
+    - IdentityService/IdentityService.Mcp.Tests/**/*
+    - IdentityService/IdentityService.Application/**/*
+    - IdentityService/IdentityService.Domain/**/*
+    - IdentityService/IdentityService.Infrastructure/**/*
+    - IdentityService/IdentityService.Infrastructure.Database/**/*
+    - corevia-kit/packages/DatabaseConnection/**/*
+    - shared/ConfigLoaderExtension/**/*
+    - shared/Logging/**/*
+  allow_failure: false
+  tags:
+  - docker
+
+# The Standard repository remains the source of truth for MCP contracts and
+# validators. This gate checks the pinned/shared checkout before the runtime
+# build is considered complete; it never mutates source or deploys anything.
+validate:identity-mcp-standard:
+  stage: validate
+  # The versioned Corevia CI image includes Ruby, Git, CA certificates, and
+  # the .NET SDK without requiring an unavailable public Ruby image or APT.
+  image: nexus.getcorevia.ir:8083/corevia/bootstrap-installer-ci:1.0.0
+  variables:
+    # The Runner reaches the internal GitLab service through the platform
+    # HTTP route; the public hostname is not a valid CI checkout endpoint.
+    COREVIA_STANDARDS_REPOSITORY: "http://10.78.0.2:8088/corevia/standards.git"
+    COREVIA_STANDARDS_REF: "main"
+  before_script:
+  - |
+    set -eu
+    if [ -n "${COREVIA_STANDARDS_ROOT:-}" ] && [ -x "${COREVIA_STANDARDS_ROOT}/bin/corevia-run" ]; then
+      echo "Using injected Corevia Standards checkout: ${COREVIA_STANDARDS_ROOT}"
+    else
+      export COREVIA_STANDARDS_ROOT="${CI_PROJECT_DIR}/.corevia/standards"
+      rm -rf "${COREVIA_STANDARDS_ROOT}"
+      if [ -n "${CI_JOB_TOKEN:-}" ]; then
+        git -c credential.helper='!f() { printf "username=gitlab-ci-token\\npassword=%s\\n" "$CI_JOB_TOKEN"; }; f' clone --depth 1 --branch "${COREVIA_STANDARDS_REF}" "${COREVIA_STANDARDS_REPOSITORY}" "${COREVIA_STANDARDS_ROOT}"
+      else
+        git clone --depth 1 --branch "${COREVIA_STANDARDS_REF}" "${COREVIA_STANDARDS_REPOSITORY}" "${COREVIA_STANDARDS_ROOT}"
+      fi
+    fi
+  script:
+  - bash "$CI_PROJECT_DIR/.ci/validate-identity-mcp-contract.sh"
+  rules:
+  - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    changes:
+    - .gitlab-ci.yml
+    - .ci/validate-identity-mcp-contract.sh
+    - .corevia/mcp/**/*
+    - .corevia/operations/identity-service-mcp-*.yaml
+    - .corevia/validators.yaml
+    - IdentityService/IdentityService.Mcp/**/*
+    - IdentityService/IdentityService.Mcp.Tests/**/*
+    - IdentityService/IdentityService.Application/**/*
+    - IdentityService/IdentityService.Domain/**/*
+    - IdentityService/IdentityService.Infrastructure/**/*
+    - docs/specs/identity-mcp-ci-validation*
+    - docs/roadmaps/services/identity-service-mcp-roadmap*
+  - if: '$CI_COMMIT_BRANCH == "main"'
+    changes:
+    - .gitlab-ci.yml
+    - .ci/validate-identity-mcp-contract.sh
+    - .corevia/mcp/**/*
+    - .corevia/operations/identity-service-mcp-*.yaml
+    - .corevia/validators.yaml
+    - IdentityService/IdentityService.Mcp/**/*
+    - IdentityService/IdentityService.Mcp.Tests/**/*
+    - IdentityService/IdentityService.Application/**/*
+    - IdentityService/IdentityService.Domain/**/*
+    - IdentityService/IdentityService.Infrastructure/**/*
+    - docs/specs/identity-mcp-ci-validation*
+    - docs/roadmaps/services/identity-service-mcp-roadmap*
+  allow_failure: false
+  tags:
+  - docker
+
+.deploy-health-smoke:
+  script:
+  - &deploy_health_smoke |
+    set -eu
+    case "${CI_JOB_NAME}" in
+      deploy:identity-service) HEALTH_SERVICE="identity-service"; HEALTH_URL="http://127.0.0.1:5270/health" ;;
+      deploy:otp-service) HEALTH_SERVICE="otp-service"; HEALTH_URL="http://127.0.0.1:5254/health" ;;
+      deploy:notification-service) HEALTH_SERVICE="notification-service"; HEALTH_URL="http://127.0.0.1:5260/health" ;;
+      deploy:customer-service) HEALTH_SERVICE="customer-service"; HEALTH_URL="http://127.0.0.1:5265/health" ;;
+      deploy:catalog-service) HEALTH_SERVICE="catalog-service"; HEALTH_URL="http://127.0.0.1:5267/health" ;;
+      deploy:basket-service) HEALTH_SERVICE="basket-service"; HEALTH_URL="http://127.0.0.1:5269/health" ;;
+      deploy:order-service) HEALTH_SERVICE="order-service"; HEALTH_URL="http://127.0.0.1:5271/health" ;;
+      deploy:invoice-service) HEALTH_SERVICE="invoice-service"; HEALTH_URL="http://127.0.0.1:5272/health" ;;
+      deploy:payment-service) HEALTH_SERVICE="payment-service"; HEALTH_URL="http://127.0.0.1:5273/health" ;;
+      deploy:gateway) HEALTH_SERVICE="gateway"; HEALTH_URL="http://127.0.0.1:5280/health" ;;
+      deploy:sepidar-gateway) HEALTH_SERVICE="sepidar-gateway"; HEALTH_URL="http://127.0.0.1:5090/gateway/v1/api/Health" ;;
+      *) echo "No health endpoint is mapped for ${CI_JOB_NAME}"; exit 1 ;;
+    esac
+    ssh -o BatchMode=yes -o StrictHostKeyChecking=no "${DEPLOY_SSH_USER}@${DEPLOY_SERVER}" \
+      "HEALTH_SERVICE='${HEALTH_SERVICE}' HEALTH_URL='${HEALTH_URL}' sh -s" <<'ENDHEALTH'
+      set -eu
+      attempt=1
+      while [ "${attempt}" -le 18 ]; do
+        if curl -fsS --max-time 5 "${HEALTH_URL}" >/dev/null; then
+          echo "PASS ${HEALTH_SERVICE} ${HEALTH_URL}"
+          exit 0
+        fi
+        echo "WAIT ${HEALTH_SERVICE} attempt ${attempt}/18"
+        attempt=$((attempt + 1))
+        sleep 5
+      done
+      echo "FAIL ${HEALTH_SERVICE} ${HEALTH_URL}"
+      exit 1
+    ENDHEALTH
+
+# Build Sepidar Gateway (Test)
+# ═══════════════════════════════════════════════════════════════
+build:sepidar-gateway:
+  stage: build
+  timeout: 20m
+  image: nexus.getcorevia.ir:8083/docker:24-dind
+  services:
+  - name: nexus.getcorevia.ir:8083/docker:24-dind
+    command: [ "--insecure-registry=nexus.getcorevia.ir:8083" ]
+  before_script:
+  - echo "Logging into Nexus Registry..."
+  - |
+    for i in 1 2 3 4 5; do
+      echo "${NEXUS_PASSWORD}" | docker login -u "${NEXUS_USER}" --password-stdin "${REGISTRY}" && break
+      echo "Registry not ready (attempt ${i}/5). Retrying in 5s..."
+      sleep 5
+    done
+  script:
+  - echo "Building Sepidar Gateway..."
+  - cd SepidarGateway/SepidarGateway.Api
+  - |
+    # Extract version from .env
+    VERSION=$(grep "SEPIDAR_GATEWAY_APP_VERSION=" .env | cut -d'=' -f2)
+    echo "Version: $VERSION"
+
+    # Build image
+    NUGET_CONFIG="$(sh "$CI_PROJECT_DIR/.ci/create-nuget-config.sh")" \
+    docker build --network host --secret id=nuget_config,env=NUGET_CONFIG \
+      --build-arg DOCKER_REGISTRY="${REGISTRY}" \
+      -t $IMAGE_REGISTRY/sepidar-gateway:$VERSION \
+      -f Dockerfile \
+      ../..
+
+    # Push images
+    echo "Pushing to registry..."
+    "$CI_PROJECT_DIR/.ci/push-immutable-image.sh" "$IMAGE_REGISTRY/sepidar-gateway:$VERSION"
+    "$CI_PROJECT_DIR/.ci/transfer-image-to-deploy-host.sh" "$IMAGE_REGISTRY/sepidar-gateway:$VERSION"
+
+    echo "✅ Build and push completed successfully!"
+    echo "Image: $IMAGE_REGISTRY/sepidar-gateway:$VERSION"
+  rules:
+  - if: '$CI_COMMIT_BRANCH == "main"'
+    changes:
+    - .gitlab-ci.yml
+    - .gitlab-ci-docs.yml
+    - .corevia/runtime-providers.yaml
+    - scripts/runtime-providers/**/*
+    - SepidarGateway/**/*
+    - shared/**/*
+  tags:
+  - docker
+  retry:
+    max: 2
+    when:
+    - runner_system_failure
+    - script_failure
+
+# ═══════════════════════════════════════════════════════════════
+# Deploy to Server (Manual)
+# ═══════════════════════════════════════════════════════════════
+deploy:sepidar-gateway:
+  stage: deploy
+  image:
+    name: nexus.getcorevia.ir:8083/alpine:ssh
+    entrypoint: [ "" ]
+  timeout: 10m
+  before_script:
+  - eval $(ssh-agent -s)
+  - |
+    if [ -z "${SSH_PRIVATE_KEY:-}" ]; then
+      echo "SSH_PRIVATE_KEY is empty or undefined"
+      exit 1
+    fi
+    if [ -f "${SSH_PRIVATE_KEY}" ]; then
+      cp "${SSH_PRIVATE_KEY}" ~/.ssh_key
+    else
+      printf '%s\n' "${SSH_PRIVATE_KEY}" > ~/.ssh_key
+    fi
+    chmod 600 ~/.ssh_key
+    ssh-add ~/.ssh_key
+  - mkdir -p ~/.ssh && chmod 700 ~/.ssh
+  - ssh-keyscan -H "$DEPLOY_SERVER" >> ~/.ssh/known_hosts 2>/dev/null || true
+  - ssh -o BatchMode=yes -o StrictHostKeyChecking=no -o ConnectTimeout=10 "${DEPLOY_SSH_USER}@$DEPLOY_SERVER" "echo 'SSH auth preflight ok'"
+  script:
+  - |
+    EXPECTED_SEPIDAR_GATEWAY_VERSION=$(grep "^SEPIDAR_GATEWAY_APP_VERSION=" SepidarGateway/SepidarGateway.Api/.env | cut -d'=' -f2)
+
+    echo "Syncing docker-compose.yml..."
+    scp -o StrictHostKeyChecking=no SepidarGateway/docker-compose.yml ${DEPLOY_SSH_USER}@$DEPLOY_SERVER:~/workspace/services/prod/sepidar-gateway/docker-compose.yml
+
+    echo "Syncing .env file..."
+    scp -o StrictHostKeyChecking=no SepidarGateway/SepidarGateway.Api/.env ${DEPLOY_SSH_USER}@$DEPLOY_SERVER:~/workspace/services/prod/sepidar-gateway/.env
+    ssh ${DEPLOY_SSH_USER}@$DEPLOY_SERVER "mkdir -p ~/workspace/services/prod/sepidar-gateway/SepidarGateway.Api"
+    scp -o StrictHostKeyChecking=no SepidarGateway/SepidarGateway.Api/.env ${DEPLOY_SSH_USER}@$DEPLOY_SERVER:~/workspace/services/prod/sepidar-gateway/SepidarGateway.Api/.env
+    scp -o StrictHostKeyChecking=no SepidarGateway/SepidarGateway.Api/appsettings.json ${DEPLOY_SSH_USER}@$DEPLOY_SERVER:~/workspace/services/prod/sepidar-gateway/SepidarGateway.Api/appsettings.json
+    scp -o StrictHostKeyChecking=no SepidarGateway/SepidarGateway.Api/ocelot.json ${DEPLOY_SSH_USER}@$DEPLOY_SERVER:~/workspace/services/prod/sepidar-gateway/SepidarGateway.Api/ocelot.json
+
+    echo "Expected SEPIDAR_GATEWAY_APP_VERSION=${EXPECTED_SEPIDAR_GATEWAY_VERSION}"
+
+    echo "Deploying Sepidar Gateway to server..."
+    cat <<'ENDSSH' | ssh ${DEPLOY_SSH_USER}@$DEPLOY_SERVER "EXPECTED_SEPIDAR_GATEWAY_VERSION='${EXPECTED_SEPIDAR_GATEWAY_VERSION}' REGISTRY='${IMAGE_REGISTRY}' NEXUS_USER='${NEXUS_USER}' NEXUS_PASSWORD='${NEXUS_PASSWORD}' CONSUL_HTTP_ADDR='${CONSUL_HTTP_ADDR}' CONSUL_HTTP_TOKEN='${CONSUL_HTTP_TOKEN}' CONFIG_CENTER_PREFIX='${CONFIG_CENTER_PREFIX}' VAULT_ADDR='${VAULT_ADDR}' VAULT_TOKEN='${VAULT_TOKEN}' VAULT_MOUNT='${VAULT_MOUNT}' SECRET_STORE_PATH='${SECRET_STORE_PATH}' bash -s"
+      set -euo pipefail
+
+      set_env_value() {
+        local file="$1"
+        local key="$2"
+        local value="$3"
+        if grep -q "^${key}=" "$file"; then
+          sed -i "s|^${key}=.*|${key}=${value}|" "$file"
+        else
+          echo "${key}=${value}" >> "$file"
+        fi
+      }
+
+      : "${CONSUL_HTTP_ADDR:?CONSUL_HTTP_ADDR is required}"
+      : "${CONSUL_HTTP_TOKEN:?CONSUL_HTTP_TOKEN is required}"
+      : "${VAULT_ADDR:?VAULT_ADDR is required}"
+      : "${VAULT_TOKEN:?VAULT_TOKEN is required}"
+
+      REMOTE_CONFIG_CENTER_PREFIX=$(grep "^CONFIG_CENTER_PREFIX=" ~/workspace/services/prod/sepidar-gateway/.env | cut -d'=' -f2- || true)
+      REMOTE_SECRET_STORE_PATH=$(grep "^SECRET_STORE_PATH=" ~/workspace/services/prod/sepidar-gateway/.env | cut -d'=' -f2- || true)
+      REMOTE_VAULT_MOUNT=$(grep "^VAULT_MOUNT=" ~/workspace/services/prod/sepidar-gateway/.env | cut -d'=' -f2- || true)
+      BASE_CONFIG_CENTER_PREFIX="${REMOTE_CONFIG_CENTER_PREFIX:-${CONFIG_CENTER_PREFIX:-}}"
+      BASE_SECRET_STORE_PATH="${REMOTE_SECRET_STORE_PATH:-${SECRET_STORE_PATH:-}}"
+      BASE_VAULT_MOUNT="${REMOTE_VAULT_MOUNT:-${VAULT_MOUNT:-}}"
+      : "${BASE_CONFIG_CENTER_PREFIX:?CONFIG_CENTER_PREFIX is missing in remote .env and CI environment}"
+      : "${BASE_SECRET_STORE_PATH:?SECRET_STORE_PATH is missing in remote .env and CI environment}"
+      : "${BASE_VAULT_MOUNT:?VAULT_MOUNT is missing in remote .env and CI environment}"
+      VAULT_MOUNT="${BASE_VAULT_MOUNT}"
+
+      if [[ "${BASE_CONFIG_CENTER_PREFIX}" == */sepidar-gateway ]]; then
+        SEPIDAR_GATEWAY_CONFIG_CENTER_PREFIX="${BASE_CONFIG_CENTER_PREFIX}"
+      else
+        SEPIDAR_GATEWAY_CONFIG_CENTER_PREFIX="${BASE_CONFIG_CENTER_PREFIX%/}/sepidar-gateway"
+      fi
+
+      if [[ "${BASE_SECRET_STORE_PATH}" == */sepidar-gateway ]]; then
+        SEPIDAR_GATEWAY_SECRET_STORE_PATH="${BASE_SECRET_STORE_PATH}"
+      else
+        SEPIDAR_GATEWAY_SECRET_STORE_PATH="${BASE_SECRET_STORE_PATH%/}/sepidar-gateway"
+      fi
+
+      cd ~/workspace/services/prod/sepidar-gateway
+
+      REMOTE_SEPIDAR_GATEWAY_VERSION_BEFORE=$(grep "^SEPIDAR_GATEWAY_APP_VERSION=" .env | cut -d'=' -f2 || true)
+      echo "Remote SEPIDAR_GATEWAY_APP_VERSION(before)=${REMOTE_SEPIDAR_GATEWAY_VERSION_BEFORE}"
+
+      set_env_value .env CONSUL_HTTP_ADDR "${CONSUL_HTTP_ADDR}"
+      set_env_value .env CONSUL_HTTP_TOKEN "${CONSUL_HTTP_TOKEN}"
+      set_env_value .env CONFIG_CENTER_PREFIX "${SEPIDAR_GATEWAY_CONFIG_CENTER_PREFIX}"
+      set_env_value .env VAULT_ADDR "${VAULT_ADDR}"
+      set_env_value .env VAULT_TOKEN "${VAULT_TOKEN}"
+      set_env_value .env VAULT_MOUNT "${VAULT_MOUNT}"
+      set_env_value .env SECRET_STORE_PATH "${SEPIDAR_GATEWAY_SECRET_STORE_PATH}"
+
+      set_env_value SepidarGateway.Api/.env CONSUL_HTTP_ADDR "${CONSUL_HTTP_ADDR}"
+      set_env_value SepidarGateway.Api/.env CONSUL_HTTP_TOKEN "${CONSUL_HTTP_TOKEN}"
+      set_env_value SepidarGateway.Api/.env CONFIG_CENTER_PREFIX "${SEPIDAR_GATEWAY_CONFIG_CENTER_PREFIX}"
+      set_env_value SepidarGateway.Api/.env VAULT_ADDR "${VAULT_ADDR}"
+      set_env_value SepidarGateway.Api/.env VAULT_TOKEN "${VAULT_TOKEN}"
+      set_env_value SepidarGateway.Api/.env VAULT_MOUNT "${VAULT_MOUNT}"
+      set_env_value SepidarGateway.Api/.env SECRET_STORE_PATH "${SEPIDAR_GATEWAY_SECRET_STORE_PATH}"
+
+      REMOTE_SEPIDAR_GATEWAY_VERSION=$(grep "^SEPIDAR_GATEWAY_APP_VERSION=" .env | cut -d'=' -f2 || true)
+      echo "Remote SEPIDAR_GATEWAY_APP_VERSION(after)=${REMOTE_SEPIDAR_GATEWAY_VERSION}"
+
+      if [ "${REMOTE_SEPIDAR_GATEWAY_VERSION}" != "${EXPECTED_SEPIDAR_GATEWAY_VERSION}" ]; then
+        echo "SepidarGateway .env sync failed: expected ${EXPECTED_SEPIDAR_GATEWAY_VERSION}, got ${REMOTE_SEPIDAR_GATEWAY_VERSION}"
+        exit 1
+      fi
+      
+      APP_IMAGE="$(docker compose config --images | grep "^${REGISTRY}/" | head -n 1)"
+      : "${APP_IMAGE:?Application image is missing from compose config}"
+      echo "Verifying image loaded by build job..."
+      docker image inspect "${APP_IMAGE}" >/dev/null
+      
+      echo "Restarting service..."
+      docker compose up -d --pull never --remove-orphans sepidargateway
+      
+      echo "Checking status..."
+      docker compose ps sepidargateway
+      
+      echo "Showing logs (last 20 lines)..."
+      docker compose logs --tail=20 sepidargateway
+      
+      echo "✅ Deployment completed!"
+    ENDSSH
+  - *deploy_health_smoke
+  environment:
+    name: production
+    url: http://87.107.8.155:5090
+  rules:
+  - if: '$CI_COMMIT_BRANCH == "main"'
+    changes:
+    - .gitlab-ci.yml
+    - .gitlab-ci-docs.yml
+    - .corevia/runtime-providers.yaml
+    - scripts/runtime-providers/**/*
+    - SepidarGateway/**/*
+    - shared/**/*
+    when: manual
+  needs:
+  - job: build:sepidar-gateway
+  tags:
+  - docker
+# ═══════════════════════════════════════════════════════════════
+# Build OTP Service
+# ═══════════════════════════════════════════════════════════════
+build:otp-service:
+  stage: build
+  timeout: 20m
+  image: nexus.getcorevia.ir:8083/docker:24-dind
+  services:
+  - name: nexus.getcorevia.ir:8083/docker:24-dind
+    command: [ "--insecure-registry=nexus.getcorevia.ir:8083" ]
+  before_script:
+  - echo "Logging into Nexus Registry..."
+  - |
+    for i in 1 2 3 4 5; do
+      echo "${NEXUS_PASSWORD}" | docker login -u "${NEXUS_USER}" --password-stdin "${REGISTRY}" && break
+      echo "Registry not ready (attempt ${i}/5). Retrying in 5s..."
+      sleep 5
+    done
+  script:
+  - echo "Building OTP Service..."
+  - cd OTPService/OTPService.Api
+  - |
+    # Extract version from .env
+    VERSION=$(grep "OTP_APP_VERSION=" .env | cut -d'=' -f2)
+    echo "Version: $VERSION"
+
+    # Build image
+    NUGET_CONFIG="$(sh "$CI_PROJECT_DIR/.ci/create-nuget-config.sh")" \
+    docker build --network host --secret id=nuget_config,env=NUGET_CONFIG \
+      --build-arg DOCKER_REGISTRY="${REGISTRY}" \
+      -t $IMAGE_REGISTRY/otp-service:$VERSION \
+      -f Dockerfile \
+      ../..
+
+    # Push images
+    echo "Pushing to registry..."
+    "$CI_PROJECT_DIR/.ci/push-immutable-image.sh" "$IMAGE_REGISTRY/otp-service:$VERSION"
+    "$CI_PROJECT_DIR/.ci/transfer-image-to-deploy-host.sh" "$IMAGE_REGISTRY/otp-service:$VERSION"
+
+    echo "✅ Build and push completed successfully!"
+    echo "Image: $IMAGE_REGISTRY/otp-service:$VERSION"
+  rules:
+  - if: '$CI_COMMIT_BRANCH == "main"'
+    changes:
+    - .gitlab-ci.yml
+    - .gitlab-ci-docs.yml
+    - .corevia/runtime-providers.yaml
+    - scripts/runtime-providers/**/*
+    - OTPService/**/*
+    - shared/**/*
+  tags:
+  - docker
+  retry:
+    max: 2
+    when:
+    - runner_system_failure
+    - script_failure
+
+# ═══════════════════════════════════════════════════════════════
+# Deploy OTP Service (Manual)
+# ═══════════════════════════════════════════════════════════════
+deploy:otp-service:
+  stage: deploy
+  image:
+    name: nexus.getcorevia.ir:8083/alpine:ssh
+    entrypoint: [ "" ]
+  timeout: 10m
+  before_script:
+  - eval $(ssh-agent -s)
+  - |
+    if [ -z "${SSH_PRIVATE_KEY:-}" ]; then
+      echo "SSH_PRIVATE_KEY is empty or undefined"
+      exit 1
+    fi
+    if [ -f "${SSH_PRIVATE_KEY}" ]; then
+      cp "${SSH_PRIVATE_KEY}" ~/.ssh_key
+    else
+      printf '%s\n' "${SSH_PRIVATE_KEY}" > ~/.ssh_key
+    fi
+    chmod 600 ~/.ssh_key
+    ssh-add ~/.ssh_key
+  - mkdir -p ~/.ssh && chmod 700 ~/.ssh
+  - ssh-keyscan -H "$DEPLOY_SERVER" >> ~/.ssh/known_hosts 2>/dev/null || true
+  - ssh -o BatchMode=yes -o StrictHostKeyChecking=no -o ConnectTimeout=10 "${DEPLOY_SSH_USER}@$DEPLOY_SERVER" "echo 'SSH auth preflight ok'"
+  script:
+  - |
+    echo "Syncing docker-compose.yml..."
+    scp -o StrictHostKeyChecking=no OTPService/docker-compose.yml ${DEPLOY_SSH_USER}@$DEPLOY_SERVER:~/workspace/services/prod/otp-service/docker-compose.yml
+
+    echo "Syncing .env file..."
+    scp -o StrictHostKeyChecking=no OTPService/OTPService.Api/.env ${DEPLOY_SSH_USER}@$DEPLOY_SERVER:~/workspace/services/prod/otp-service/.env
+    ssh ${DEPLOY_SSH_USER}@$DEPLOY_SERVER "mkdir -p ~/workspace/services/prod/otp-service/OTPService.Api"
+    scp -o StrictHostKeyChecking=no OTPService/OTPService.Api/.env ${DEPLOY_SSH_USER}@$DEPLOY_SERVER:~/workspace/services/prod/otp-service/OTPService.Api/.env
+    scp -o StrictHostKeyChecking=no OTPService/OTPService.Api/appsettings.json ${DEPLOY_SSH_USER}@$DEPLOY_SERVER:~/workspace/services/prod/otp-service/OTPService.Api/appsettings.json
+
+    echo "Deploying OTP Service to server..."
+    ssh ${DEPLOY_SSH_USER}@$DEPLOY_SERVER "REGISTRY='${IMAGE_REGISTRY}' NEXUS_USER='${NEXUS_USER}' NEXUS_PASSWORD='${NEXUS_PASSWORD}' CONSUL_HTTP_ADDR='${CONSUL_HTTP_ADDR}' CONSUL_HTTP_TOKEN='${CONSUL_HTTP_TOKEN}' CONFIG_CENTER_PREFIX='${CONFIG_CENTER_PREFIX}' VAULT_ADDR='${VAULT_ADDR}' VAULT_TOKEN='${VAULT_TOKEN}' VAULT_MOUNT='${VAULT_MOUNT}' SECRET_STORE_PATH='${SECRET_STORE_PATH}' bash -s" << 'ENDSSH'
+      set -euo pipefail
+
+      set_env_value() {
+        local file="$1"
+        local key="$2"
+        local value="$3"
+        if grep -q "^${key}=" "$file"; then
+          sed -i "s|^${key}=.*|${key}=${value}|" "$file"
+        else
+          echo "${key}=${value}" >> "$file"
+        fi
+      }
+
+      : "${CONSUL_HTTP_ADDR:?CONSUL_HTTP_ADDR is required}"
+      : "${CONSUL_HTTP_TOKEN:?CONSUL_HTTP_TOKEN is required}"
+      : "${VAULT_ADDR:?VAULT_ADDR is required}"
+      : "${VAULT_TOKEN:?VAULT_TOKEN is required}"
+
+      REMOTE_CONFIG_CENTER_PREFIX=$(grep "^CONFIG_CENTER_PREFIX=" ~/workspace/services/prod/otp-service/.env | cut -d= -f2- || true)
+      REMOTE_SECRET_STORE_PATH=$(grep "^SECRET_STORE_PATH=" ~/workspace/services/prod/otp-service/.env | cut -d= -f2- || true)
+      REMOTE_VAULT_MOUNT=$(grep "^VAULT_MOUNT=" ~/workspace/services/prod/otp-service/.env | cut -d= -f2- || true)
+      BASE_CONFIG_CENTER_PREFIX="${REMOTE_CONFIG_CENTER_PREFIX:-${CONFIG_CENTER_PREFIX:-}}"
+      BASE_SECRET_STORE_PATH="${REMOTE_SECRET_STORE_PATH:-${SECRET_STORE_PATH:-}}"
+      BASE_VAULT_MOUNT="${REMOTE_VAULT_MOUNT:-${VAULT_MOUNT:-}}"
+      : "${BASE_CONFIG_CENTER_PREFIX:?CONFIG_CENTER_PREFIX is missing in remote .env and CI environment}"
+      : "${BASE_SECRET_STORE_PATH:?SECRET_STORE_PATH is missing in remote .env and CI environment}"
+      : "${BASE_VAULT_MOUNT:?VAULT_MOUNT is missing in remote .env and CI environment}"
+      VAULT_MOUNT="${BASE_VAULT_MOUNT}"
+
+      if [[ "${BASE_CONFIG_CENTER_PREFIX}" == */otp-service ]]; then
+        OTP_CONFIG_CENTER_PREFIX="${BASE_CONFIG_CENTER_PREFIX}"
+      else
+        OTP_CONFIG_CENTER_PREFIX="${BASE_CONFIG_CENTER_PREFIX%/}/otp-service"
+      fi
+
+      if [[ "${BASE_SECRET_STORE_PATH}" == */otp-service ]]; then
+        OTP_SECRET_STORE_PATH="${BASE_SECRET_STORE_PATH}"
+      else
+        OTP_SECRET_STORE_PATH="${BASE_SECRET_STORE_PATH%/}/otp-service"
+      fi
+
+      cd ~/workspace/services/prod/otp-service
+
+        set_env_value .env CONSUL_HTTP_ADDR "${CONSUL_HTTP_ADDR}"
+        set_env_value .env CONSUL_HTTP_TOKEN "${CONSUL_HTTP_TOKEN}"
+        set_env_value .env CONFIG_CENTER_PREFIX "${OTP_CONFIG_CENTER_PREFIX}"
+        set_env_value .env VAULT_ADDR "${VAULT_ADDR}"
+        set_env_value .env VAULT_TOKEN "${VAULT_TOKEN}"
+      set_env_value .env VAULT_MOUNT "${VAULT_MOUNT}"
+      set_env_value .env SECRET_STORE_PATH "${OTP_SECRET_STORE_PATH}"
+
+        set_env_value OTPService.Api/.env CONSUL_HTTP_ADDR "${CONSUL_HTTP_ADDR}"
+        set_env_value OTPService.Api/.env CONSUL_HTTP_TOKEN "${CONSUL_HTTP_TOKEN}"
+        set_env_value OTPService.Api/.env CONFIG_CENTER_PREFIX "${OTP_CONFIG_CENTER_PREFIX}"
+        set_env_value OTPService.Api/.env VAULT_ADDR "${VAULT_ADDR}"
+        set_env_value OTPService.Api/.env VAULT_TOKEN "${VAULT_TOKEN}"
+        set_env_value OTPService.Api/.env VAULT_MOUNT "${VAULT_MOUNT}"
+      set_env_value OTPService.Api/.env SECRET_STORE_PATH "${OTP_SECRET_STORE_PATH}"
+      
+      APP_IMAGE="$(docker compose config --images | grep "^${REGISTRY}/" | head -n 1)"
+      : "${APP_IMAGE:?Application image is missing from compose config}"
+      echo "Verifying image loaded by build job..."
+      docker image inspect "${APP_IMAGE}" >/dev/null
+      
+      echo "Restarting service..."
+      docker compose up -d --pull never --remove-orphans otpservice
+      
+      echo "Checking status..."
+      docker compose ps otpservice
+      
+      echo "Showing logs (last 20 lines)..."
+      docker compose logs --tail=20 otpservice
+      
+      echo "✅ Deployment completed!"
+    ENDSSH
+  - *deploy_health_smoke
+  environment:
+    name: production
+    url: http://87.107.8.155:5271
+  rules:
+  - if: '$CI_COMMIT_BRANCH == "main"'
+    changes:
+    - .gitlab-ci.yml
+    - .gitlab-ci-docs.yml
+    - .corevia/runtime-providers.yaml
+    - scripts/runtime-providers/**/*
+    - OTPService/**/*
+    - shared/**/*
+    when: manual
+  needs:
+  - job: build:otp-service
+  tags:
+  - docker
+
+# ═══════════════════════════════════════════════════════════════
+# Build & Deploy All Remaining Services
+# ═══════════════════════════════════════════════════════════════
+
+# NotificationService (5260)
+build:notification-service:
+  stage: build
+  timeout: 20m
+  image: nexus.getcorevia.ir:8083/docker:24-dind
+  services:
+  - name: nexus.getcorevia.ir:8083/docker:24-dind
+    command: [ "--insecure-registry=nexus.getcorevia.ir:8083" ]
+  before_script:
+  - |
+    for i in 1 2 3 4 5; do
+      echo "${NEXUS_PASSWORD}" | docker login -u "${NEXUS_USER}" --password-stdin "${REGISTRY}" && break
+      echo "Registry not ready (attempt ${i}/5). Retrying in 5s..."
+      sleep 5
+    done
+  script:
+  - cd NotificationService/NotificationService.Api
+  - |
+    VERSION=$(grep "NOTIFICATION_APP_VERSION=" .env | cut -d'=' -f2)
+    NUGET_CONFIG="$(sh "$CI_PROJECT_DIR/.ci/create-nuget-config.sh")" docker build --network host --secret id=nuget_config,env=NUGET_CONFIG --build-arg DOCKER_REGISTRY=${REGISTRY} -t $IMAGE_REGISTRY/notification-service:$VERSION -f Dockerfile ../..
+    "$CI_PROJECT_DIR/.ci/push-immutable-image.sh" "$IMAGE_REGISTRY/notification-service:$VERSION"
+    "$CI_PROJECT_DIR/.ci/transfer-image-to-deploy-host.sh" "$IMAGE_REGISTRY/notification-service:$VERSION"
+  rules:
+  - if: '$CI_COMMIT_BRANCH == "main"'
+    changes:
+    - .gitlab-ci-docs.yml
+    - .corevia/runtime-providers.yaml
+    - scripts/runtime-providers/**/*
+    - NotificationService/**/*
+    - shared/**/*
+  tags:
+  - docker
+  retry:
+    max: 2
+    when:
+    - runner_system_failure
+    - script_failure
+
+deploy:notification-service:
+  stage: deploy
+  image:
+    name: nexus.getcorevia.ir:8083/alpine:ssh
+    entrypoint: [ "" ]
+  timeout: 10m
+  before_script:
+  - eval $(ssh-agent -s)
+  - |
+    if [ -z "${SSH_PRIVATE_KEY:-}" ]; then
+      echo "SSH_PRIVATE_KEY is empty or undefined"
+      exit 1
+    fi
+    if [ -f "${SSH_PRIVATE_KEY}" ]; then
+      cp "${SSH_PRIVATE_KEY}" ~/.ssh_key
+    else
+      printf '%s\n' "${SSH_PRIVATE_KEY}" > ~/.ssh_key
+    fi
+    chmod 600 ~/.ssh_key
+    ssh-add ~/.ssh_key
+  - mkdir -p ~/.ssh && chmod 700 ~/.ssh
+  - ssh-keyscan -H "$DEPLOY_SERVER" >> ~/.ssh/known_hosts 2>/dev/null || true
+  - ssh -o BatchMode=yes -o StrictHostKeyChecking=no -o ConnectTimeout=10 "${DEPLOY_SSH_USER}@$DEPLOY_SERVER" "echo 'SSH auth preflight ok'"
+  script:
+  - |
+    echo "Syncing docker-compose.yml..."
+    scp -o StrictHostKeyChecking=no NotificationService/docker-compose.yml ${DEPLOY_SSH_USER}@$DEPLOY_SERVER:~/workspace/services/prod/notification-service/docker-compose.yml
+
+    echo "Syncing .env file..."
+    scp -o StrictHostKeyChecking=no NotificationService/NotificationService.Api/.env ${DEPLOY_SSH_USER}@$DEPLOY_SERVER:~/workspace/services/prod/notification-service/.env
+    ssh ${DEPLOY_SSH_USER}@$DEPLOY_SERVER "mkdir -p ~/workspace/services/prod/notification-service/NotificationService.Api"
+    scp -o StrictHostKeyChecking=no NotificationService/NotificationService.Api/.env ${DEPLOY_SSH_USER}@$DEPLOY_SERVER:~/workspace/services/prod/notification-service/NotificationService.Api/.env
+    scp -o StrictHostKeyChecking=no NotificationService/NotificationService.Api/appsettings.json ${DEPLOY_SSH_USER}@$DEPLOY_SERVER:~/workspace/services/prod/notification-service/NotificationService.Api/appsettings.json
+
+    echo "Deploying Notification Service..."
+    ssh ${DEPLOY_SSH_USER}@$DEPLOY_SERVER "REGISTRY='${IMAGE_REGISTRY}' NEXUS_USER='${NEXUS_USER}' NEXUS_PASSWORD='${NEXUS_PASSWORD}' CONSUL_HTTP_ADDR='${CONSUL_HTTP_ADDR}' CONSUL_HTTP_TOKEN='${CONSUL_HTTP_TOKEN}' CONFIG_CENTER_PREFIX='${CONFIG_CENTER_PREFIX}' VAULT_ADDR='${VAULT_ADDR}' VAULT_TOKEN='${VAULT_TOKEN}' VAULT_MOUNT='${VAULT_MOUNT}' SECRET_STORE_PATH='${SECRET_STORE_PATH}' bash -s" << 'ENDSSH'
+      set -euo pipefail
+
+      set_env_value() {
+        local file="$1"
+        local key="$2"
+        local value="$3"
+        if grep -q "^${key}=" "$file"; then
+          sed -i "s|^${key}=.*|${key}=${value}|" "$file"
+        else
+          echo "${key}=${value}" >> "$file"
+        fi
+      }
+
+      : "${CONSUL_HTTP_ADDR:?CONSUL_HTTP_ADDR is required}"
+      : "${CONSUL_HTTP_TOKEN:?CONSUL_HTTP_TOKEN is required}"
+      : "${VAULT_ADDR:?VAULT_ADDR is required}"
+      : "${VAULT_TOKEN:?VAULT_TOKEN is required}"
+
+      REMOTE_CONFIG_CENTER_PREFIX=$(grep "^CONFIG_CENTER_PREFIX=" ~/workspace/services/prod/notification-service/.env | cut -d= -f2- || true)
+      REMOTE_SECRET_STORE_PATH=$(grep "^SECRET_STORE_PATH=" ~/workspace/services/prod/notification-service/.env | cut -d= -f2- || true)
+      REMOTE_VAULT_MOUNT=$(grep "^VAULT_MOUNT=" ~/workspace/services/prod/notification-service/.env | cut -d= -f2- || true)
+      BASE_CONFIG_CENTER_PREFIX="${REMOTE_CONFIG_CENTER_PREFIX:-${CONFIG_CENTER_PREFIX:-}}"
+      BASE_SECRET_STORE_PATH="${REMOTE_SECRET_STORE_PATH:-${SECRET_STORE_PATH:-}}"
+      BASE_VAULT_MOUNT="${REMOTE_VAULT_MOUNT:-${VAULT_MOUNT:-}}"
+      : "${BASE_CONFIG_CENTER_PREFIX:?CONFIG_CENTER_PREFIX is missing in remote .env and CI environment}"
+      : "${BASE_SECRET_STORE_PATH:?SECRET_STORE_PATH is missing in remote .env and CI environment}"
+      : "${BASE_VAULT_MOUNT:?VAULT_MOUNT is missing in remote .env and CI environment}"
+      VAULT_MOUNT="${BASE_VAULT_MOUNT}"
+
+      if [[ "${BASE_CONFIG_CENTER_PREFIX}" == */notification-service ]]; then
+        NOTIFICATION_CONFIG_CENTER_PREFIX="${BASE_CONFIG_CENTER_PREFIX}"
+      else
+        NOTIFICATION_CONFIG_CENTER_PREFIX="${BASE_CONFIG_CENTER_PREFIX%/}/notification-service"
+      fi
+
+      if [[ "${BASE_SECRET_STORE_PATH}" == */notification-service ]]; then
+        NOTIFICATION_SECRET_STORE_PATH="${BASE_SECRET_STORE_PATH}"
+      else
+        NOTIFICATION_SECRET_STORE_PATH="${BASE_SECRET_STORE_PATH%/}/notification-service"
+      fi
+
+      cd ~/workspace/services/prod/notification-service
+
+      mkdir -p data
+
+      set_env_value .env CONSUL_HTTP_ADDR "${CONSUL_HTTP_ADDR}"
+      set_env_value .env CONSUL_HTTP_TOKEN "${CONSUL_HTTP_TOKEN}"
+      set_env_value .env CONFIG_CENTER_PREFIX "${NOTIFICATION_CONFIG_CENTER_PREFIX}"
+      set_env_value .env VAULT_ADDR "${VAULT_ADDR}"
+      set_env_value .env VAULT_TOKEN "${VAULT_TOKEN}"
+      set_env_value .env VAULT_MOUNT "${VAULT_MOUNT}"
+      set_env_value .env SECRET_STORE_PATH "${NOTIFICATION_SECRET_STORE_PATH}"
+
+      set_env_value NotificationService.Api/.env CONSUL_HTTP_ADDR "${CONSUL_HTTP_ADDR}"
+      set_env_value NotificationService.Api/.env CONSUL_HTTP_TOKEN "${CONSUL_HTTP_TOKEN}"
+      set_env_value NotificationService.Api/.env CONFIG_CENTER_PREFIX "${NOTIFICATION_CONFIG_CENTER_PREFIX}"
+      set_env_value NotificationService.Api/.env VAULT_ADDR "${VAULT_ADDR}"
+      set_env_value NotificationService.Api/.env VAULT_TOKEN "${VAULT_TOKEN}"
+      set_env_value NotificationService.Api/.env VAULT_MOUNT "${VAULT_MOUNT}"
+      set_env_value NotificationService.Api/.env SECRET_STORE_PATH "${NOTIFICATION_SECRET_STORE_PATH}"
+      set_env_value NotificationService.Api/.env PUSH_SUBSCRIPTIONS_DB_PATH "/data/push-subscriptions.json"
+
+      # Consul service aliases resolve inside Docker networks, not from the deploy host.
+      # Central Consul provisioning remains owned by the runtime-provider workflow;
+      # the service receives the same path through env fallback during this deploy.
+      APP_IMAGE="$(docker compose config --images | grep "^${REGISTRY}/" | head -n 1)"
+      : "${APP_IMAGE:?Application image is missing from compose config}"
+      echo "Verifying image loaded by build job..."
+      docker image inspect "${APP_IMAGE}" >/dev/null
+      docker compose up -d --pull never --remove-orphans notificationservice
+      docker compose ps notificationservice
+      docker compose logs --tail=20 notificationservice
+    ENDSSH
+  - *deploy_health_smoke
+  environment:
+    name: production
+    url: http://87.107.8.155:5260
+  rules:
+  - if: '$CI_COMMIT_BRANCH == "main"'
+    changes:
+    - .gitlab-ci-docs.yml
+    - .corevia/runtime-providers.yaml
+    - scripts/runtime-providers/**/*
+    - NotificationService/**/*
+    - shared/**/*
+    when: manual
+  needs:
+  - job: build:notification-service
+  tags:
+  - docker
+
+# CustomerService (5265)
+build:customer-service:
+  stage: build
+  timeout: 20m
+  image: nexus.getcorevia.ir:8083/docker:24-dind
+  services:
+  - name: nexus.getcorevia.ir:8083/docker:24-dind
+    command: [ "--insecure-registry=nexus.getcorevia.ir:8083" ]
+  before_script:
+  - |
+    for i in 1 2 3 4 5; do
+      echo "${NEXUS_PASSWORD}" | docker login -u "${NEXUS_USER}" --password-stdin "${REGISTRY}" && break
+      echo "Registry not ready (attempt ${i}/5). Retrying in 5s..."
+      sleep 5
+    done
+  script:
+  - cd CustomerService/CustomerService.Api
+  - |
+    VERSION=$(grep "CUSTOMER_APP_VERSION=" .env | cut -d'=' -f2)
+    NUGET_CONFIG="$(sh "$CI_PROJECT_DIR/.ci/create-nuget-config.sh")" docker build --network host --secret id=nuget_config,env=NUGET_CONFIG --build-arg DOCKER_REGISTRY=${REGISTRY} -t $IMAGE_REGISTRY/customer-service:$VERSION -f Dockerfile ../..
+    "$CI_PROJECT_DIR/.ci/push-immutable-image.sh" "$IMAGE_REGISTRY/customer-service:$VERSION"
+    "$CI_PROJECT_DIR/.ci/transfer-image-to-deploy-host.sh" "$IMAGE_REGISTRY/customer-service:$VERSION"
+  rules:
+  - if: '$CI_COMMIT_BRANCH == "main"'
+    changes:
+    - .gitlab-ci-docs.yml
+    - .corevia/runtime-providers.yaml
+    - scripts/runtime-providers/**/*
+    - CustomerService/**/*
+    - shared/**/*
+  tags:
+  - docker
+  retry:
+    max: 2
+    when:
+    - runner_system_failure
+    - script_failure
+
+deploy:customer-service:
+  stage: deploy
+  image:
+    name: nexus.getcorevia.ir:8083/alpine:ssh
+    entrypoint: [ "" ]
+  timeout: 10m
+  before_script:
+  - eval $(ssh-agent -s)
+  - |
+    if [ -z "${SSH_PRIVATE_KEY:-}" ]; then
+      echo "SSH_PRIVATE_KEY is empty or undefined"
+      exit 1
+    fi
+    if [ -f "${SSH_PRIVATE_KEY}" ]; then
+      cp "${SSH_PRIVATE_KEY}" ~/.ssh_key
+    else
+      printf '%s\n' "${SSH_PRIVATE_KEY}" > ~/.ssh_key
+    fi
+    chmod 600 ~/.ssh_key
+    ssh-add ~/.ssh_key
+  - mkdir -p ~/.ssh && chmod 700 ~/.ssh
+  - ssh-keyscan -H "$DEPLOY_SERVER" >> ~/.ssh/known_hosts 2>/dev/null || true
+  - ssh -o BatchMode=yes -o StrictHostKeyChecking=no -o ConnectTimeout=10 "${DEPLOY_SSH_USER}@$DEPLOY_SERVER" "echo 'SSH auth preflight ok'"
+  script:
+  - |
+    EXPECTED_CUSTOMER_VERSION=$(grep "^CUSTOMER_APP_VERSION=" CustomerService/CustomerService.Api/.env | cut -d'=' -f2)
+
+    echo "Syncing docker-compose.yml..."
+    scp -o StrictHostKeyChecking=no CustomerService/docker-compose.yml ${DEPLOY_SSH_USER}@$DEPLOY_SERVER:~/workspace/services/prod/customer-service/docker-compose.yml
+
+    echo "Syncing .env file..."
+    scp -o StrictHostKeyChecking=no CustomerService/CustomerService.Api/.env ${DEPLOY_SSH_USER}@$DEPLOY_SERVER:~/workspace/services/prod/customer-service/.env
+    ssh ${DEPLOY_SSH_USER}@$DEPLOY_SERVER "mkdir -p ~/workspace/services/prod/customer-service/CustomerService.Api"
+    scp -o StrictHostKeyChecking=no CustomerService/CustomerService.Api/.env ${DEPLOY_SSH_USER}@$DEPLOY_SERVER:~/workspace/services/prod/customer-service/CustomerService.Api/.env
+    scp -o StrictHostKeyChecking=no CustomerService/CustomerService.Api/appsettings.json ${DEPLOY_SSH_USER}@$DEPLOY_SERVER:~/workspace/services/prod/customer-service/CustomerService.Api/appsettings.json
+
+    echo "Expected CUSTOMER_APP_VERSION=${EXPECTED_CUSTOMER_VERSION}"
+
+    ssh ${DEPLOY_SSH_USER}@$DEPLOY_SERVER "EXPECTED_CUSTOMER_VERSION='${EXPECTED_CUSTOMER_VERSION}' REGISTRY='${IMAGE_REGISTRY}' NEXUS_USER='${NEXUS_USER}' NEXUS_PASSWORD='${NEXUS_PASSWORD}' CONSUL_HTTP_ADDR='${CONSUL_HTTP_ADDR}' CONSUL_HTTP_TOKEN='${CONSUL_HTTP_TOKEN}' CONFIG_CENTER_PREFIX='${CONFIG_CENTER_PREFIX}' VAULT_ADDR='${VAULT_ADDR}' VAULT_TOKEN='${VAULT_TOKEN}' VAULT_MOUNT='${VAULT_MOUNT}' SECRET_STORE_PATH='${SECRET_STORE_PATH}' bash -s" << 'ENDSSH'
+      set -euo pipefail
+
+      set_env_value() {
+        local file="$1"
+        local key="$2"
+        local value="$3"
+        if grep -q "^${key}=" "$file"; then
+          sed -i "s|^${key}=.*|${key}=${value}|" "$file"
+        else
+          echo "${key}=${value}" >> "$file"
+        fi
+      }
+
+      : "${CONSUL_HTTP_ADDR:?CONSUL_HTTP_ADDR is required}"
+      : "${CONSUL_HTTP_TOKEN:?CONSUL_HTTP_TOKEN is required}"
+      : "${VAULT_ADDR:?VAULT_ADDR is required}"
+      : "${VAULT_TOKEN:?VAULT_TOKEN is required}"
+
+      REMOTE_CONFIG_CENTER_PREFIX=$(grep "^CONFIG_CENTER_PREFIX=" ~/workspace/services/prod/customer-service/.env | cut -d= -f2- || true)
+      REMOTE_SECRET_STORE_PATH=$(grep "^SECRET_STORE_PATH=" ~/workspace/services/prod/customer-service/.env | cut -d= -f2- || true)
+      REMOTE_VAULT_MOUNT=$(grep "^VAULT_MOUNT=" ~/workspace/services/prod/customer-service/.env | cut -d= -f2- || true)
+      BASE_CONFIG_CENTER_PREFIX="${REMOTE_CONFIG_CENTER_PREFIX:-${CONFIG_CENTER_PREFIX:-}}"
+      BASE_SECRET_STORE_PATH="${REMOTE_SECRET_STORE_PATH:-${SECRET_STORE_PATH:-}}"
+      BASE_VAULT_MOUNT="${REMOTE_VAULT_MOUNT:-${VAULT_MOUNT:-}}"
+      : "${BASE_CONFIG_CENTER_PREFIX:?CONFIG_CENTER_PREFIX is missing in remote .env and CI environment}"
+      : "${BASE_SECRET_STORE_PATH:?SECRET_STORE_PATH is missing in remote .env and CI environment}"
+      : "${BASE_VAULT_MOUNT:?VAULT_MOUNT is missing in remote .env and CI environment}"
+      VAULT_MOUNT="${BASE_VAULT_MOUNT}"
+
+      if [[ "${BASE_CONFIG_CENTER_PREFIX}" == */customer-service ]]; then
+        CUSTOMER_CONFIG_CENTER_PREFIX="${BASE_CONFIG_CENTER_PREFIX}"
+      else
+        CUSTOMER_CONFIG_CENTER_PREFIX="${BASE_CONFIG_CENTER_PREFIX%/}/customer-service"
+      fi
+
+      if [[ "${BASE_SECRET_STORE_PATH}" == */customer-service ]]; then
+        CUSTOMER_SECRET_STORE_PATH="${BASE_SECRET_STORE_PATH}"
+      else
+        CUSTOMER_SECRET_STORE_PATH="${BASE_SECRET_STORE_PATH%/}/customer-service"
+      fi
+
+      cd ~/workspace/services/prod/customer-service
+
+      REMOTE_CUSTOMER_VERSION_BEFORE=$(grep "^CUSTOMER_APP_VERSION=" .env | cut -d'=' -f2 || true)
+      echo "Remote CUSTOMER_APP_VERSION(before)=${REMOTE_CUSTOMER_VERSION_BEFORE}"
+
+      set_env_value .env CONSUL_HTTP_ADDR "${CONSUL_HTTP_ADDR}"
+      set_env_value .env CONSUL_HTTP_TOKEN "${CONSUL_HTTP_TOKEN}"
+      set_env_value .env CONFIG_CENTER_PREFIX "${CUSTOMER_CONFIG_CENTER_PREFIX}"
+      set_env_value .env VAULT_ADDR "${VAULT_ADDR}"
+      set_env_value .env VAULT_TOKEN "${VAULT_TOKEN}"
+      set_env_value .env VAULT_MOUNT "${VAULT_MOUNT}"
+      set_env_value .env SECRET_STORE_PATH "${CUSTOMER_SECRET_STORE_PATH}"
+
+      set_env_value CustomerService.Api/.env CONSUL_HTTP_ADDR "${CONSUL_HTTP_ADDR}"
+      set_env_value CustomerService.Api/.env CONSUL_HTTP_TOKEN "${CONSUL_HTTP_TOKEN}"
+      set_env_value CustomerService.Api/.env CONFIG_CENTER_PREFIX "${CUSTOMER_CONFIG_CENTER_PREFIX}"
+      set_env_value CustomerService.Api/.env VAULT_ADDR "${VAULT_ADDR}"
+      set_env_value CustomerService.Api/.env VAULT_TOKEN "${VAULT_TOKEN}"
+      set_env_value CustomerService.Api/.env VAULT_MOUNT "${VAULT_MOUNT}"
+      set_env_value CustomerService.Api/.env SECRET_STORE_PATH "${CUSTOMER_SECRET_STORE_PATH}"
+
+      REMOTE_CUSTOMER_VERSION=$(grep "^CUSTOMER_APP_VERSION=" .env | cut -d'=' -f2 || true)
+      echo "Remote CUSTOMER_APP_VERSION(after)=${REMOTE_CUSTOMER_VERSION}"
+
+      if [ "${REMOTE_CUSTOMER_VERSION}" != "${EXPECTED_CUSTOMER_VERSION}" ]; then
+        echo "CustomerService .env sync failed: expected ${EXPECTED_CUSTOMER_VERSION}, got ${REMOTE_CUSTOMER_VERSION}"
+        exit 1
+      fi
+      APP_IMAGE="$(docker compose config --images | grep "^${REGISTRY}/" | head -n 1)"
+      : "${APP_IMAGE:?Application image is missing from compose config}"
+      echo "Verifying image loaded by build job..."
+      docker image inspect "${APP_IMAGE}" >/dev/null
+      docker compose up -d --pull never --remove-orphans customerservice
+      docker compose ps customerservice
+      docker compose logs --tail=20 customerservice
+    ENDSSH
+  - *deploy_health_smoke
+  environment:
+    name: production
+    url: http://87.107.8.155:5265
+  rules:
+  - if: '$CI_COMMIT_BRANCH == "main"'
+    changes:
+    - .gitlab-ci-docs.yml
+    - .corevia/runtime-providers.yaml
+    - scripts/runtime-providers/**/*
+    - CustomerService/**/*
+    - shared/**/*
+    when: manual
+  needs:
+  - job: build:customer-service
+  tags:
+  - docker
+
+# CatalogService (5267)
+build:catalog-service:
+  stage: build
+  timeout: 20m
+  image: nexus.getcorevia.ir:8083/docker:24-dind
+  services:
+  - name: nexus.getcorevia.ir:8083/docker:24-dind
+    command: [ "--insecure-registry=nexus.getcorevia.ir:8083" ]
+  before_script:
+  - |
+    for i in 1 2 3 4 5; do
+      echo "${NEXUS_PASSWORD}" | docker login -u "${NEXUS_USER}" --password-stdin "${REGISTRY}" && break
+      echo "Registry not ready (attempt ${i}/5). Retrying in 5s..."
+      sleep 5
+    done
+  script:
+  - cd CatalogService/CatalogService.Api
+  - |
+    VERSION=$(sed -n 's:.*<Version>\([^<]*\)</Version>.*:\1:p' CatalogService.Api.csproj | head -n 1)
+    test -n "${VERSION}"
+    NUGET_CONFIG="$(sh "$CI_PROJECT_DIR/.ci/create-nuget-config.sh")" docker build --network host --secret id=nuget_config,env=NUGET_CONFIG --build-arg DOCKER_REGISTRY=${REGISTRY} -t $IMAGE_REGISTRY/catalog-service:$VERSION -f Dockerfile ../..
+    "$CI_PROJECT_DIR/.ci/push-immutable-image.sh" "$IMAGE_REGISTRY/catalog-service:$VERSION"
+    "$CI_PROJECT_DIR/.ci/transfer-image-to-deploy-host.sh" "$IMAGE_REGISTRY/catalog-service:$VERSION"
+  rules:
+  - if: '$CI_COMMIT_BRANCH == "main"'
+    changes:
+    - .gitlab-ci-docs.yml
+    - .corevia/runtime-providers.yaml
+    - scripts/runtime-providers/**/*
+    - CatalogService/**/*
+    - shared/**/*
+  tags:
+  - docker
+  retry:
+    max: 2
+    when:
+    - runner_system_failure
+    - script_failure
+
+deploy:catalog-service:
+  stage: deploy
+  image:
+    name: nexus.getcorevia.ir:8083/alpine:ssh
+    entrypoint: [ "" ]
+  timeout: 10m
+  before_script:
+  - eval $(ssh-agent -s)
+  - |
+    if [ -z "${SSH_PRIVATE_KEY:-}" ]; then
+      echo "SSH_PRIVATE_KEY is empty or undefined"
+      exit 1
+    fi
+    if [ -f "${SSH_PRIVATE_KEY}" ]; then
+      cp "${SSH_PRIVATE_KEY}" ~/.ssh_key
+    else
+      printf '%s\n' "${SSH_PRIVATE_KEY}" > ~/.ssh_key
+    fi
+    chmod 600 ~/.ssh_key
+    ssh-add ~/.ssh_key
+  - mkdir -p ~/.ssh && chmod 700 ~/.ssh
+  - ssh-keyscan -H "$DEPLOY_SERVER" >> ~/.ssh/known_hosts 2>/dev/null || true
+  - ssh -o BatchMode=yes -o StrictHostKeyChecking=no -o ConnectTimeout=10 "${DEPLOY_SSH_USER}@$DEPLOY_SERVER" "echo 'SSH auth preflight ok'"
+  script:
+  - |
+    EXPECTED_CATALOG_VERSION=$(sed -n 's:.*<Version>\([^<]*\)</Version>.*:\1:p' CatalogService/CatalogService.Api/CatalogService.Api.csproj | head -n 1)
+    test -n "${EXPECTED_CATALOG_VERSION}"
+
+    echo "Syncing docker-compose.yml..."
+    scp -o StrictHostKeyChecking=no CatalogService/docker-compose.yml ${DEPLOY_SSH_USER}@$DEPLOY_SERVER:~/workspace/services/prod/catalog-service/docker-compose.yml
+
+    echo "Syncing .env file..."
+    scp -o StrictHostKeyChecking=no CatalogService/CatalogService.Api/.env ${DEPLOY_SSH_USER}@$DEPLOY_SERVER:~/workspace/services/prod/catalog-service/.env
+    ssh ${DEPLOY_SSH_USER}@$DEPLOY_SERVER "mkdir -p ~/workspace/services/prod/catalog-service/CatalogService.Api"
+    scp -o StrictHostKeyChecking=no CatalogService/CatalogService.Api/.env ${DEPLOY_SSH_USER}@$DEPLOY_SERVER:~/workspace/services/prod/catalog-service/CatalogService.Api/.env
+    scp -o StrictHostKeyChecking=no CatalogService/CatalogService.Api/appsettings.json ${DEPLOY_SSH_USER}@$DEPLOY_SERVER:~/workspace/services/prod/catalog-service/CatalogService.Api/appsettings.json
+
+    echo "Expected CATALOG_APP_VERSION=${EXPECTED_CATALOG_VERSION}"
+
+    ssh ${DEPLOY_SSH_USER}@$DEPLOY_SERVER "EXPECTED_CATALOG_VERSION='${EXPECTED_CATALOG_VERSION}' REGISTRY='${IMAGE_REGISTRY}' NEXUS_USER='${NEXUS_USER}' NEXUS_PASSWORD='${NEXUS_PASSWORD}' CONSUL_HTTP_ADDR='${CONSUL_HTTP_ADDR}' CONSUL_HTTP_TOKEN='${CONSUL_HTTP_TOKEN}' CONFIG_CENTER_PREFIX='${CONFIG_CENTER_PREFIX}' VAULT_ADDR='${VAULT_ADDR}' VAULT_TOKEN='${VAULT_TOKEN}' VAULT_MOUNT='${VAULT_MOUNT}' SECRET_STORE_PATH='${SECRET_STORE_PATH}' bash -s" << 'ENDSSH'
+      set -euo pipefail
+
+      set_env_value() {
+        local file="$1"
+        local key="$2"
+        local value="$3"
+        if grep -q "^${key}=" "$file"; then
+          sed -i "s|^${key}=.*|${key}=${value}|" "$file"
+        else
+          echo "${key}=${value}" >> "$file"
+        fi
+      }
+
+      : "${CONSUL_HTTP_ADDR:?CONSUL_HTTP_ADDR is required}"
+      : "${CONSUL_HTTP_TOKEN:?CONSUL_HTTP_TOKEN is required}"
+      : "${VAULT_ADDR:?VAULT_ADDR is required}"
+      : "${VAULT_TOKEN:?VAULT_TOKEN is required}"
+
+      REMOTE_CONFIG_CENTER_PREFIX=$(grep "^CONFIG_CENTER_PREFIX=" ~/workspace/services/prod/catalog-service/.env | cut -d= -f2- || true)
+      REMOTE_SECRET_STORE_PATH=$(grep "^SECRET_STORE_PATH=" ~/workspace/services/prod/catalog-service/.env | cut -d= -f2- || true)
+      REMOTE_VAULT_MOUNT=$(grep "^VAULT_MOUNT=" ~/workspace/services/prod/catalog-service/.env | cut -d= -f2- || true)
+      BASE_CONFIG_CENTER_PREFIX="${REMOTE_CONFIG_CENTER_PREFIX:-${CONFIG_CENTER_PREFIX:-}}"
+      BASE_SECRET_STORE_PATH="${REMOTE_SECRET_STORE_PATH:-${SECRET_STORE_PATH:-}}"
+      BASE_VAULT_MOUNT="${REMOTE_VAULT_MOUNT:-${VAULT_MOUNT:-}}"
+      : "${BASE_CONFIG_CENTER_PREFIX:?CONFIG_CENTER_PREFIX is missing in remote .env and CI environment}"
+      : "${BASE_SECRET_STORE_PATH:?SECRET_STORE_PATH is missing in remote .env and CI environment}"
+      : "${BASE_VAULT_MOUNT:?VAULT_MOUNT is missing in remote .env and CI environment}"
+      VAULT_MOUNT="${BASE_VAULT_MOUNT}"
+
+      if [[ "${BASE_CONFIG_CENTER_PREFIX}" == */catalog-service ]]; then
+        CATALOG_CONFIG_CENTER_PREFIX="${BASE_CONFIG_CENTER_PREFIX}"
+      else
+        CATALOG_CONFIG_CENTER_PREFIX="${BASE_CONFIG_CENTER_PREFIX%/}/catalog-service"
+      fi
+
+      if [[ "${BASE_SECRET_STORE_PATH}" == */catalog-service ]]; then
+        CATALOG_SECRET_STORE_PATH="${BASE_SECRET_STORE_PATH}"
+      else
+        CATALOG_SECRET_STORE_PATH="${BASE_SECRET_STORE_PATH%/}/catalog-service"
+      fi
+
+      cd ~/workspace/services/prod/catalog-service
+
+      REMOTE_CATALOG_VERSION_BEFORE=$(grep "^CATALOG_APP_VERSION=" .env | cut -d'=' -f2 || true)
+      echo "Remote CATALOG_APP_VERSION(before)=${REMOTE_CATALOG_VERSION_BEFORE}"
+
+      set_env_value .env CONSUL_HTTP_ADDR "${CONSUL_HTTP_ADDR}"
+      set_env_value .env CATALOG_APP_VERSION "${EXPECTED_CATALOG_VERSION}"
+      set_env_value .env CONSUL_HTTP_TOKEN "${CONSUL_HTTP_TOKEN}"
+      set_env_value .env CONFIG_CENTER_PREFIX "${CATALOG_CONFIG_CENTER_PREFIX}"
+      set_env_value .env VAULT_ADDR "${VAULT_ADDR}"
+      set_env_value .env VAULT_TOKEN "${VAULT_TOKEN}"
+      set_env_value .env VAULT_MOUNT "${VAULT_MOUNT}"
+      set_env_value .env SECRET_STORE_PATH "${CATALOG_SECRET_STORE_PATH}"
+
+      set_env_value CatalogService.Api/.env CONSUL_HTTP_ADDR "${CONSUL_HTTP_ADDR}"
+      set_env_value CatalogService.Api/.env CATALOG_APP_VERSION "${EXPECTED_CATALOG_VERSION}"
+      set_env_value CatalogService.Api/.env CONSUL_HTTP_TOKEN "${CONSUL_HTTP_TOKEN}"
+      set_env_value CatalogService.Api/.env CONFIG_CENTER_PREFIX "${CATALOG_CONFIG_CENTER_PREFIX}"
+      set_env_value CatalogService.Api/.env VAULT_ADDR "${VAULT_ADDR}"
+      set_env_value CatalogService.Api/.env VAULT_TOKEN "${VAULT_TOKEN}"
+      set_env_value CatalogService.Api/.env VAULT_MOUNT "${VAULT_MOUNT}"
+      set_env_value CatalogService.Api/.env SECRET_STORE_PATH "${CATALOG_SECRET_STORE_PATH}"
+
+      REMOTE_CATALOG_VERSION=$(grep "^CATALOG_APP_VERSION=" .env | cut -d'=' -f2 || true)
+      echo "Remote CATALOG_APP_VERSION(after)=${REMOTE_CATALOG_VERSION}"
+
+      if [ "${REMOTE_CATALOG_VERSION}" != "${EXPECTED_CATALOG_VERSION}" ]; then
+        echo "CatalogService .env sync failed: expected ${EXPECTED_CATALOG_VERSION}, got ${REMOTE_CATALOG_VERSION}"
+        exit 1
+      fi
+      APP_IMAGE="$(docker compose config --images | grep "^${REGISTRY}/" | head -n 1)"
+      : "${APP_IMAGE:?Application image is missing from compose config}"
+      echo "Verifying image loaded by build job..."
+      docker image inspect "${APP_IMAGE}" >/dev/null
+      docker compose up -d --pull never --remove-orphans catalogservice
+      docker compose ps catalogservice
+      docker compose logs --tail=20 catalogservice
+    ENDSSH
+  - *deploy_health_smoke
+  environment:
+    name: production
+    url: http://87.107.8.155:5267
+  rules:
+  - if: '$CI_COMMIT_BRANCH == "main"'
+    changes:
+    - .gitlab-ci-docs.yml
+    - .corevia/runtime-providers.yaml
+    - scripts/runtime-providers/**/*
+    - CatalogService/**/*
+    - shared/**/*
+    when: manual
+  needs:
+  - job: build:catalog-service
+  tags:
+  - docker
+
+# OrderService (5271)
+build:order-service:
+  stage: build
+  timeout: 20m
+  image: nexus.getcorevia.ir:8083/docker:24-dind
+  services:
+  - name: nexus.getcorevia.ir:8083/docker:24-dind
+    command: [ "--insecure-registry=nexus.getcorevia.ir:8083" ]
+  before_script:
+  - |
+    for i in 1 2 3 4 5; do
+      echo "${NEXUS_PASSWORD}" | docker login -u "${NEXUS_USER}" --password-stdin "${REGISTRY}" && break
+      echo "Registry not ready (attempt ${i}/5). Retrying in 5s..."
+      sleep 5
+    done
+  script:
+  - cd OrderService/OrderService.Api
+  - |
+    VERSION=$(grep "ORDER_APP_VERSION=" .env | cut -d'=' -f2)
+    NUGET_CONFIG="$(sh "$CI_PROJECT_DIR/.ci/create-nuget-config.sh")" docker build --network host --secret id=nuget_config,env=NUGET_CONFIG --build-arg DOCKER_REGISTRY=${REGISTRY} -t $IMAGE_REGISTRY/order-service:$VERSION -f Dockerfile ../..
+    "$CI_PROJECT_DIR/.ci/push-immutable-image.sh" "$IMAGE_REGISTRY/order-service:$VERSION"
+    "$CI_PROJECT_DIR/.ci/transfer-image-to-deploy-host.sh" "$IMAGE_REGISTRY/order-service:$VERSION"
+  rules:
+  - if: '$CI_COMMIT_BRANCH == "main"'
+    changes:
+    - .gitlab-ci-docs.yml
+    - .corevia/runtime-providers.yaml
+    - scripts/runtime-providers/**/*
+    - OrderService/**/*
+    - shared/**/*
+  tags:
+  - docker
+  retry:
+    max: 2
+    when:
+    - runner_system_failure
+    - script_failure
+
+deploy:order-service:
+  stage: deploy
+  image:
+    name: nexus.getcorevia.ir:8083/alpine:ssh
+    entrypoint: [ "" ]
+  timeout: 10m
+  before_script:
+  - eval $(ssh-agent -s)
+  - |
+    if [ -z "${SSH_PRIVATE_KEY:-}" ]; then
+      echo "SSH_PRIVATE_KEY is empty or undefined"
+      exit 1
+    fi
+    if [ -f "${SSH_PRIVATE_KEY}" ]; then
+      cp "${SSH_PRIVATE_KEY}" ~/.ssh_key
+    else
+      printf '%s\n' "${SSH_PRIVATE_KEY}" > ~/.ssh_key
+    fi
+    chmod 600 ~/.ssh_key
+    ssh-add ~/.ssh_key
+  - mkdir -p ~/.ssh && chmod 700 ~/.ssh
+  - ssh-keyscan -H "$DEPLOY_SERVER" >> ~/.ssh/known_hosts 2>/dev/null || true
+  - ssh -o BatchMode=yes -o StrictHostKeyChecking=no -o ConnectTimeout=10 "${DEPLOY_SSH_USER}@$DEPLOY_SERVER" "echo 'SSH auth preflight ok'"
+  script:
+  - |
+    EXPECTED_ORDER_VERSION=$(grep "^ORDER_APP_VERSION=" OrderService/OrderService.Api/.env | cut -d'=' -f2)
+
+    echo "Syncing docker-compose.yml..."
+    scp -o StrictHostKeyChecking=no OrderService/docker-compose.yml ${DEPLOY_SSH_USER}@$DEPLOY_SERVER:~/workspace/services/prod/order-service/docker-compose.yml
+
+    echo "Syncing .env file..."
+    scp -o StrictHostKeyChecking=no OrderService/OrderService.Api/.env ${DEPLOY_SSH_USER}@$DEPLOY_SERVER:~/workspace/services/prod/order-service/.env
+    ssh ${DEPLOY_SSH_USER}@$DEPLOY_SERVER "mkdir -p ~/workspace/services/prod/order-service/OrderService.Api"
+    scp -o StrictHostKeyChecking=no OrderService/OrderService.Api/.env ${DEPLOY_SSH_USER}@$DEPLOY_SERVER:~/workspace/services/prod/order-service/OrderService.Api/.env
+    scp -o StrictHostKeyChecking=no OrderService/OrderService.Api/appsettings.json ${DEPLOY_SSH_USER}@$DEPLOY_SERVER:~/workspace/services/prod/order-service/OrderService.Api/appsettings.json
+
+    echo "Expected ORDER_APP_VERSION=${EXPECTED_ORDER_VERSION}"
+    EFFECTIVE_VAULT_TOKEN="${ONLINE_SHOP_VAULT_TOKEN:-${VAULT_TOKEN:-}}"
+
+    ssh ${DEPLOY_SSH_USER}@$DEPLOY_SERVER "EXPECTED_ORDER_VERSION='${EXPECTED_ORDER_VERSION}' REGISTRY='${IMAGE_REGISTRY}' NEXUS_USER='${NEXUS_USER}' NEXUS_PASSWORD='${NEXUS_PASSWORD}' CONSUL_HTTP_ADDR='${CONSUL_HTTP_ADDR}' CONSUL_HTTP_TOKEN='${CONSUL_HTTP_TOKEN}' CONFIG_CENTER_PREFIX='${CONFIG_CENTER_PREFIX}' VAULT_ADDR='${VAULT_ADDR}' VAULT_TOKEN='${EFFECTIVE_VAULT_TOKEN}' VAULT_MOUNT='${VAULT_MOUNT}' SECRET_STORE_PATH='${SECRET_STORE_PATH}' bash -s" << 'ENDSSH'
+      set -euo pipefail
+
+      set_env_value() {
+        local file="$1"
+        local key="$2"
+        local value="$3"
+        if grep -q "^${key}=" "$file"; then
+          sed -i "s|^${key}=.*|${key}=${value}|" "$file"
+        else
+          echo "${key}=${value}" >> "$file"
+        fi
+      }
+
+      vault_has_key() {
+        local secret_path="$1"
+        local key="$2"
+        local mount="${VAULT_MOUNT}"
+        local rel_path="${secret_path#/}"
+        rel_path="${rel_path#${mount}/}"
+        local primary="${VAULT_ADDR%/}/v1/${mount}/data/${rel_path}"
+        local fallback="http://127.0.0.1:8200/v1/${mount}/data/${rel_path}"
+        local payload
+
+        payload=$(curl -fsS -H "X-Vault-Token: ${VAULT_TOKEN}" "${primary}" 2>/dev/null || true)
+        if [ -z "${payload}" ] && [[ "${VAULT_ADDR}" == *"vault:8200"* ]]; then
+          payload=$(curl -fsS -H "X-Vault-Token: ${VAULT_TOKEN}" "${fallback}" 2>/dev/null || true)
+        fi
+
+        [ -n "${payload}" ] && echo "${payload}" | grep -q "\"${key}\""
+      }
+
+      : "${CONSUL_HTTP_ADDR:?CONSUL_HTTP_ADDR is required}"
+      : "${CONSUL_HTTP_TOKEN:?CONSUL_HTTP_TOKEN is required}"
+      : "${CONFIG_CENTER_PREFIX:=}"
+      : "${VAULT_ADDR:?VAULT_ADDR is required}"
+      : "${VAULT_TOKEN:?VAULT_TOKEN is required}"
+      : "${VAULT_MOUNT:=}"
+      : "${SECRET_STORE_PATH:=}"
+
+      mkdir -p ~/workspace/services/prod/order-service
+      cd ~/workspace/services/prod/order-service
+      echo "Remote working directory: $(pwd)"
+      ls -la
+      test -f .env || { echo "Missing remote .env at $(pwd)/.env"; exit 1; }
+
+      REMOTE_CONFIG_CENTER_PREFIX=$(grep "^CONFIG_CENTER_PREFIX=" .env | cut -d'=' -f2- || true)
+      REMOTE_SECRET_STORE_PATH=$(grep "^SECRET_STORE_PATH=" .env | cut -d'=' -f2- || true)
+      REMOTE_VAULT_MOUNT=$(grep "^VAULT_MOUNT=" .env | cut -d'=' -f2- || true)
+      BASE_CONFIG_CENTER_PREFIX="${REMOTE_CONFIG_CENTER_PREFIX:-${CONFIG_CENTER_PREFIX:-}}"
+      BASE_SECRET_STORE_PATH="${REMOTE_SECRET_STORE_PATH:-${SECRET_STORE_PATH:-}}"
+      BASE_VAULT_MOUNT="${REMOTE_VAULT_MOUNT:-${VAULT_MOUNT:-}}"
+      : "${BASE_CONFIG_CENTER_PREFIX:?CONFIG_CENTER_PREFIX is required (remote .env or CI variable)}"
+      : "${BASE_SECRET_STORE_PATH:?SECRET_STORE_PATH is missing in remote .env and CI environment}"
+      : "${BASE_VAULT_MOUNT:?VAULT_MOUNT is missing in remote .env and CI environment}"
+      VAULT_MOUNT="${BASE_VAULT_MOUNT}"
+
+      if [[ "${BASE_CONFIG_CENTER_PREFIX}" == */order-service ]]; then
+        ORDER_CONFIG_CENTER_PREFIX="${BASE_CONFIG_CENTER_PREFIX}"
+      else
+        ORDER_CONFIG_CENTER_PREFIX="${BASE_CONFIG_CENTER_PREFIX%/}/order-service"
+      fi
+
+      if [[ "${BASE_SECRET_STORE_PATH}" == */order-service ]]; then
+        ORDER_SECRET_STORE_PATH="${BASE_SECRET_STORE_PATH}"
+      else
+        ORDER_SECRET_STORE_PATH="${BASE_SECRET_STORE_PATH%/}/order-service"
+      fi
+
+      if ! vault_has_key "${ORDER_SECRET_STORE_PATH}" "JWT_SECRET"; then
+        echo "JWT_SECRET is missing/unreadable in Vault path: ${ORDER_SECRET_STORE_PATH}"
+        exit 1
+      fi
+      if ! vault_has_key "${ORDER_SECRET_STORE_PATH}" "RABBITMQ_HOST"; then
+        echo "WARN: RABBITMQ_HOST is missing/unreadable in Vault path: ${ORDER_SECRET_STORE_PATH}; continuing because RabbitMQ is optional."
+      fi
+
+      REMOTE_ORDER_VERSION_BEFORE=$(grep "^ORDER_APP_VERSION=" .env | cut -d'=' -f2 || true)
+      echo "Remote ORDER_APP_VERSION(before)=${REMOTE_ORDER_VERSION_BEFORE}"
+
+      set_env_value .env CONSUL_HTTP_ADDR "${CONSUL_HTTP_ADDR}"
+      set_env_value .env CONSUL_HTTP_TOKEN "${CONSUL_HTTP_TOKEN}"
+      set_env_value .env CONFIG_CENTER_PREFIX "${ORDER_CONFIG_CENTER_PREFIX}"
+      set_env_value .env REGISTRY "${REGISTRY}"
+      set_env_value .env VAULT_ADDR "${VAULT_ADDR}"
+      set_env_value .env VAULT_TOKEN "${VAULT_TOKEN}"
+      set_env_value .env VAULT_MOUNT "${VAULT_MOUNT}"
+      set_env_value .env SECRET_STORE_PATH "${ORDER_SECRET_STORE_PATH}"
+
+      set_env_value OrderService.Api/.env CONSUL_HTTP_ADDR "${CONSUL_HTTP_ADDR}"
+      set_env_value OrderService.Api/.env CONSUL_HTTP_TOKEN "${CONSUL_HTTP_TOKEN}"
+      set_env_value OrderService.Api/.env CONFIG_CENTER_PREFIX "${ORDER_CONFIG_CENTER_PREFIX}"
+      set_env_value OrderService.Api/.env REGISTRY "${REGISTRY}"
+      set_env_value OrderService.Api/.env VAULT_ADDR "${VAULT_ADDR}"
+      set_env_value OrderService.Api/.env VAULT_TOKEN "${VAULT_TOKEN}"
+      set_env_value OrderService.Api/.env VAULT_MOUNT "${VAULT_MOUNT}"
+      set_env_value OrderService.Api/.env SECRET_STORE_PATH "${ORDER_SECRET_STORE_PATH}"
+
+      REMOTE_ORDER_VERSION=$(grep "^ORDER_APP_VERSION=" .env | cut -d'=' -f2 || true)
+      echo "Remote ORDER_APP_VERSION(after)=${REMOTE_ORDER_VERSION}"
+
+      if [ "${REMOTE_ORDER_VERSION}" != "${EXPECTED_ORDER_VERSION}" ]; then
+        echo "OrderService .env sync failed: expected ${EXPECTED_ORDER_VERSION}, got ${REMOTE_ORDER_VERSION}"
+        exit 1
+      fi
+
+      # Save current image for rollback
+      CURRENT_IMAGE=$(docker inspect --format='{{.Config.Image}}' order-service 2>/dev/null || echo "none")
+      echo "Current image: $CURRENT_IMAGE"
+      
+      # Pull new image
+      echo "Pulling new image..."
+      echo "Resolved image reference from compose:"
+      docker compose config | sed -n '/orderservice:/,/^[^ ]/p' | sed -n '/image:/p'
+      APP_IMAGE="$(docker compose config --images | grep "^${REGISTRY}/" | head -n 1)"
+      : "${APP_IMAGE:?Application image is missing from compose config}"
+      echo "Verifying image loaded by build job..."
+      docker image inspect "${APP_IMAGE}" >/dev/null
+      
+      # Deploy with graceful shutdown
+      echo "Deploying new container..."
+      docker compose up -d --pull never --remove-orphans orderservice
+      
+      # Wait for health check (max 90 seconds)
+      echo "Waiting for container to be healthy..."
+      TIMEOUT=90
+      ELAPSED=0
+      while [ $ELAPSED -lt $TIMEOUT ]; do
+        STATUS="$(docker inspect --format='{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' order-service 2>/dev/null || echo "starting")"
+        if [ -z "$STATUS" ]; then STATUS="starting"; fi
+        echo "Health status: $STATUS (${ELAPSED}s)"
+        if [ "$STATUS" = "healthy" ] || [ "$STATUS" = "none" ]; then
+          echo "✅ Container is healthy!"
+          break
+        fi
+        if [ "$STATUS" = "unhealthy" ]; then
+          echo "❌ Container is unhealthy! Rolling back..."
+          docker compose ps orderservice || true
+          docker compose logs --tail=200 orderservice || true
+          if [ "$CURRENT_IMAGE" != "none" ]; then
+            docker compose down orderservice
+            docker run -d --name order-service-rollback $CURRENT_IMAGE
+            echo "Rolled back to: $CURRENT_IMAGE"
+          else
+            echo "No previous container image found; rollback skipped."
+          fi
+          exit 1
+        fi
+        sleep 5
+        ELAPSED=$((ELAPSED + 5))
+      done
+      
+      if [ $ELAPSED -ge $TIMEOUT ]; then
+        echo "⚠️ Health check timeout, but container is running"
+      fi
+      
+      # Show status
+      docker compose ps orderservice
+      docker compose logs --tail=20 orderservice
+    ENDSSH
+  - *deploy_health_smoke
+  environment:
+    name: production
+    url: http://87.107.8.155:5271
+  rules:
+  - if: '$CI_COMMIT_BRANCH == "main"'
+    changes:
+    - .gitlab-ci-docs.yml
+    - .corevia/runtime-providers.yaml
+    - scripts/runtime-providers/**/*
+    - OrderService/**/*
+    - shared/**/*
+    when: manual
+  needs:
+  - job: build:order-service
+  tags:
+  - docker
+
+# InvoiceService (5272)
+build:invoice-service:
+  stage: build
+  timeout: 20m
+  image: nexus.getcorevia.ir:8083/docker:24-dind
+  services:
+  - name: nexus.getcorevia.ir:8083/docker:24-dind
+    command: [ "--insecure-registry=nexus.getcorevia.ir:8083" ]
+  before_script:
+  - |
+    for i in 1 2 3 4 5; do
+      echo "${NEXUS_PASSWORD}" | docker login -u "${NEXUS_USER}" --password-stdin "${REGISTRY}" && break
+      echo "Registry not ready (attempt ${i}/5). Retrying in 5s..."
+      sleep 5
+    done
+  script:
+  - cd InvoiceService/InvoiceService.Api
+  - |
+    VERSION=$(grep "INVOICE_APP_VERSION=" .env | cut -d'=' -f2)
+    NUGET_CONFIG="$(sh "$CI_PROJECT_DIR/.ci/create-nuget-config.sh")" docker build --network host --secret id=nuget_config,env=NUGET_CONFIG --build-arg DOCKER_REGISTRY=${REGISTRY} -t $IMAGE_REGISTRY/invoice-service:$VERSION -f Dockerfile ../..
+    "$CI_PROJECT_DIR/.ci/push-immutable-image.sh" "$IMAGE_REGISTRY/invoice-service:$VERSION"
+    "$CI_PROJECT_DIR/.ci/transfer-image-to-deploy-host.sh" "$IMAGE_REGISTRY/invoice-service:$VERSION"
+  rules:
+  - if: '$CI_COMMIT_BRANCH == "main"'
+    changes:
+    - .gitlab-ci-docs.yml
+    - .corevia/runtime-providers.yaml
+    - scripts/runtime-providers/**/*
+    - InvoiceService/**/*
+    - shared/**/*
+  tags:
+  - docker
+  retry:
+    max: 2
+    when:
+    - runner_system_failure
+    - script_failure
+
+deploy:invoice-service:
+  stage: deploy
+  image:
+    name: nexus.getcorevia.ir:8083/alpine:ssh
+    entrypoint: [ "" ]
+  timeout: 10m
+  before_script:
+  - eval $(ssh-agent -s)
+  - |
+    if [ -z "${SSH_PRIVATE_KEY:-}" ]; then
+      echo "SSH_PRIVATE_KEY is empty or undefined"
+      exit 1
+    fi
+    if [ -f "${SSH_PRIVATE_KEY}" ]; then
+      cp "${SSH_PRIVATE_KEY}" ~/.ssh_key
+    else
+      printf '%s\n' "${SSH_PRIVATE_KEY}" > ~/.ssh_key
+    fi
+    chmod 600 ~/.ssh_key
+    ssh-add ~/.ssh_key
+  - mkdir -p ~/.ssh && chmod 700 ~/.ssh
+  - ssh-keyscan -H "$DEPLOY_SERVER" >> ~/.ssh/known_hosts 2>/dev/null || true
+  - ssh -o BatchMode=yes -o StrictHostKeyChecking=no -o ConnectTimeout=10 "${DEPLOY_SSH_USER}@$DEPLOY_SERVER" "echo 'SSH auth preflight ok'"
+  script:
+  - |
+    EXPECTED_INVOICE_VERSION=$(grep "^INVOICE_APP_VERSION=" InvoiceService/InvoiceService.Api/.env | cut -d'=' -f2)
+
+    echo "Syncing docker-compose.yml..."
+    scp -o StrictHostKeyChecking=no InvoiceService/docker-compose.yml ${DEPLOY_SSH_USER}@$DEPLOY_SERVER:~/workspace/services/prod/invoice-service/docker-compose.yml
+
+    echo "Syncing .env file..."
+    scp -o StrictHostKeyChecking=no InvoiceService/InvoiceService.Api/.env ${DEPLOY_SSH_USER}@$DEPLOY_SERVER:~/workspace/services/prod/invoice-service/.env
+    ssh ${DEPLOY_SSH_USER}@$DEPLOY_SERVER "mkdir -p ~/workspace/services/prod/invoice-service/InvoiceService.Api"
+    scp -o StrictHostKeyChecking=no InvoiceService/InvoiceService.Api/.env ${DEPLOY_SSH_USER}@$DEPLOY_SERVER:~/workspace/services/prod/invoice-service/InvoiceService.Api/.env
+    scp -o StrictHostKeyChecking=no InvoiceService/InvoiceService.Api/appsettings.json ${DEPLOY_SSH_USER}@$DEPLOY_SERVER:~/workspace/services/prod/invoice-service/InvoiceService.Api/appsettings.json
+
+    echo "Expected INVOICE_APP_VERSION=${EXPECTED_INVOICE_VERSION}"
+
+    ssh ${DEPLOY_SSH_USER}@$DEPLOY_SERVER "EXPECTED_INVOICE_VERSION='${EXPECTED_INVOICE_VERSION}' REGISTRY='${IMAGE_REGISTRY}' NEXUS_USER='${NEXUS_USER}' NEXUS_PASSWORD='${NEXUS_PASSWORD}' CONSUL_HTTP_ADDR='${CONSUL_HTTP_ADDR}' CONSUL_HTTP_TOKEN='${CONSUL_HTTP_TOKEN}' CONFIG_CENTER_PREFIX='${CONFIG_CENTER_PREFIX}' VAULT_ADDR='${VAULT_ADDR}' VAULT_TOKEN='${VAULT_TOKEN}' VAULT_MOUNT='${VAULT_MOUNT}' SECRET_STORE_PATH='${SECRET_STORE_PATH}' bash -s" << 'ENDSSH'
+      set -euo pipefail
+
+      set_env_value() {
+        local file="$1"
+        local key="$2"
+        local value="$3"
+        if grep -q "^${key}=" "$file"; then
+          sed -i "s|^${key}=.*|${key}=${value}|" "$file"
+        else
+          echo "${key}=${value}" >> "$file"
+        fi
+      }
+
+      : "${CONSUL_HTTP_ADDR:?CONSUL_HTTP_ADDR is required}"
+      : "${CONSUL_HTTP_TOKEN:?CONSUL_HTTP_TOKEN is required}"
+      : "${VAULT_ADDR:?VAULT_ADDR is required}"
+      : "${VAULT_TOKEN:?VAULT_TOKEN is required}"
+
+      REMOTE_CONFIG_CENTER_PREFIX=$(grep "^CONFIG_CENTER_PREFIX=" ~/workspace/services/prod/invoice-service/.env | cut -d= -f2- || true)
+      REMOTE_SECRET_STORE_PATH=$(grep "^SECRET_STORE_PATH=" ~/workspace/services/prod/invoice-service/.env | cut -d= -f2- || true)
+      REMOTE_VAULT_MOUNT=$(grep "^VAULT_MOUNT=" ~/workspace/services/prod/invoice-service/.env | cut -d= -f2- || true)
+      BASE_CONFIG_CENTER_PREFIX="${REMOTE_CONFIG_CENTER_PREFIX:-${CONFIG_CENTER_PREFIX:-}}"
+      BASE_SECRET_STORE_PATH="${REMOTE_SECRET_STORE_PATH:-${SECRET_STORE_PATH:-}}"
+      BASE_VAULT_MOUNT="${REMOTE_VAULT_MOUNT:-${VAULT_MOUNT:-}}"
+      : "${BASE_CONFIG_CENTER_PREFIX:?CONFIG_CENTER_PREFIX is missing in remote .env and CI environment}"
+      : "${BASE_SECRET_STORE_PATH:?SECRET_STORE_PATH is missing in remote .env and CI environment}"
+      : "${BASE_VAULT_MOUNT:?VAULT_MOUNT is missing in remote .env and CI environment}"
+      VAULT_MOUNT="${BASE_VAULT_MOUNT}"
+
+      if [[ "${BASE_CONFIG_CENTER_PREFIX}" == */invoice-service ]]; then
+        INVOICE_CONFIG_CENTER_PREFIX="${BASE_CONFIG_CENTER_PREFIX}"
+      else
+        INVOICE_CONFIG_CENTER_PREFIX="${BASE_CONFIG_CENTER_PREFIX%/}/invoice-service"
+      fi
+
+      if [[ "${BASE_SECRET_STORE_PATH}" == */invoice-service ]]; then
+        INVOICE_SECRET_STORE_PATH="${BASE_SECRET_STORE_PATH}"
+      else
+        INVOICE_SECRET_STORE_PATH="${BASE_SECRET_STORE_PATH%/}/invoice-service"
+      fi
+
+      cd ~/workspace/services/prod/invoice-service
+      REMOTE_INVOICE_VERSION_BEFORE=$(grep "^INVOICE_APP_VERSION=" .env | cut -d'=' -f2 || true)
+      echo "Remote INVOICE_APP_VERSION(before)=${REMOTE_INVOICE_VERSION_BEFORE}"
+
+      set_env_value .env CONSUL_HTTP_ADDR "${CONSUL_HTTP_ADDR}"
+      set_env_value .env CONSUL_HTTP_TOKEN "${CONSUL_HTTP_TOKEN}"
+      set_env_value .env CONFIG_CENTER_PREFIX "${INVOICE_CONFIG_CENTER_PREFIX}"
+      set_env_value .env REGISTRY "${REGISTRY}"
+      set_env_value .env VAULT_ADDR "${VAULT_ADDR}"
+      set_env_value .env VAULT_TOKEN "${VAULT_TOKEN}"
+      set_env_value .env VAULT_MOUNT "${VAULT_MOUNT}"
+      set_env_value .env SECRET_STORE_PATH "${INVOICE_SECRET_STORE_PATH}"
+
+      set_env_value InvoiceService.Api/.env CONSUL_HTTP_ADDR "${CONSUL_HTTP_ADDR}"
+      set_env_value InvoiceService.Api/.env CONSUL_HTTP_TOKEN "${CONSUL_HTTP_TOKEN}"
+      set_env_value InvoiceService.Api/.env CONFIG_CENTER_PREFIX "${INVOICE_CONFIG_CENTER_PREFIX}"
+      set_env_value InvoiceService.Api/.env REGISTRY "${REGISTRY}"
+      set_env_value InvoiceService.Api/.env VAULT_ADDR "${VAULT_ADDR}"
+      set_env_value InvoiceService.Api/.env VAULT_TOKEN "${VAULT_TOKEN}"
+      set_env_value InvoiceService.Api/.env VAULT_MOUNT "${VAULT_MOUNT}"
+      set_env_value InvoiceService.Api/.env SECRET_STORE_PATH "${INVOICE_SECRET_STORE_PATH}"
+
+      REMOTE_INVOICE_VERSION=$(grep "^INVOICE_APP_VERSION=" .env | cut -d'=' -f2 || true)
+      echo "Remote INVOICE_APP_VERSION(after)=${REMOTE_INVOICE_VERSION}"
+
+      if [ "${REMOTE_INVOICE_VERSION}" != "${EXPECTED_INVOICE_VERSION}" ]; then
+        echo "InvoiceService .env sync failed: expected ${EXPECTED_INVOICE_VERSION}, got ${REMOTE_INVOICE_VERSION}"
+        exit 1
+      fi
+      APP_IMAGE="$(docker compose config --images | grep "^${REGISTRY}/" | head -n 1)"
+      : "${APP_IMAGE:?Application image is missing from compose config}"
+      echo "Verifying image loaded by build job..."
+      docker image inspect "${APP_IMAGE}" >/dev/null
+      docker compose up -d --pull never --remove-orphans invoiceservice
+      docker compose ps invoiceservice
+      docker compose logs --tail=20 invoiceservice
+    ENDSSH
+  - *deploy_health_smoke
+  environment:
+    name: production
+    url: http://87.107.8.155:5272
+  rules:
+  - if: '$CI_COMMIT_BRANCH == "main"'
+    changes:
+    - .gitlab-ci-docs.yml
+    - .corevia/runtime-providers.yaml
+    - scripts/runtime-providers/**/*
+    - InvoiceService/**/*
+    - shared/**/*
+    when: manual
+  needs:
+  - job: build:invoice-service
+  tags:
+  - docker
+
+# BasketService (5269)
+build:basket-service:
+  stage: build
+  timeout: 20m
+  image: nexus.getcorevia.ir:8083/docker:24-dind
+  services:
+  - name: nexus.getcorevia.ir:8083/docker:24-dind
+    command: [ "--insecure-registry=nexus.getcorevia.ir:8083" ]
+  before_script:
+  - |
+    for i in 1 2 3 4 5; do
+      echo "${NEXUS_PASSWORD}" | docker login -u "${NEXUS_USER}" --password-stdin "${REGISTRY}" && break
+      echo "Registry not ready (attempt ${i}/5). Retrying in 5s..."
+      sleep 5
+    done
+  script:
+  - cd BasketService/BasketService.Api
+  - |
+    VERSION=$(grep "BASKET_APP_VERSION=" .env | cut -d'=' -f2)
+    NUGET_CONFIG="$(sh "$CI_PROJECT_DIR/.ci/create-nuget-config.sh")" docker build --network host --secret id=nuget_config,env=NUGET_CONFIG --build-arg DOCKER_REGISTRY=${REGISTRY} -t $IMAGE_REGISTRY/basket-service:$VERSION -f Dockerfile ../..
+    "$CI_PROJECT_DIR/.ci/push-immutable-image.sh" "$IMAGE_REGISTRY/basket-service:$VERSION"
+    "$CI_PROJECT_DIR/.ci/transfer-image-to-deploy-host.sh" "$IMAGE_REGISTRY/basket-service:$VERSION"
+  rules:
+  - if: '$CI_COMMIT_BRANCH == "main"'
+    changes:
+    - .gitlab-ci-docs.yml
+    - .corevia/runtime-providers.yaml
+    - scripts/runtime-providers/**/*
+    - BasketService/**/*
+    - shared/**/*
+  tags:
+  - docker
+  retry:
+    max: 2
+    when:
+    - runner_system_failure
+    - script_failure
+
+deploy:basket-service:
+  stage: deploy
+  image:
+    name: nexus.getcorevia.ir:8083/alpine:ssh
+    entrypoint: [ "" ]
+  timeout: 10m
+  before_script:
+  - eval $(ssh-agent -s)
+  - |
+    if [ -z "${SSH_PRIVATE_KEY:-}" ]; then
+      echo "SSH_PRIVATE_KEY is empty or undefined"
+      exit 1
+    fi
+    if [ -f "${SSH_PRIVATE_KEY}" ]; then
+      cp "${SSH_PRIVATE_KEY}" ~/.ssh_key
+    else
+      printf '%s\n' "${SSH_PRIVATE_KEY}" > ~/.ssh_key
+    fi
+    chmod 600 ~/.ssh_key
+    ssh-add ~/.ssh_key
+  - mkdir -p ~/.ssh && chmod 700 ~/.ssh
+  - ssh-keyscan -H "$DEPLOY_SERVER" >> ~/.ssh/known_hosts 2>/dev/null || true
+  - ssh -o BatchMode=yes -o StrictHostKeyChecking=no -o ConnectTimeout=10 "${DEPLOY_SSH_USER}@$DEPLOY_SERVER" "echo 'SSH auth preflight ok'"
+  script:
+  - |
+    EXPECTED_BASKET_VERSION=$(grep "^BASKET_APP_VERSION=" BasketService/BasketService.Api/.env | cut -d'=' -f2)
+
+    echo "Syncing docker-compose.yml..."
+    scp -o StrictHostKeyChecking=no BasketService/docker-compose.yml ${DEPLOY_SSH_USER}@$DEPLOY_SERVER:~/workspace/services/prod/basket-service/docker-compose.yml
+
+    echo "Syncing .env file..."
+    scp -o StrictHostKeyChecking=no BasketService/BasketService.Api/.env ${DEPLOY_SSH_USER}@$DEPLOY_SERVER:~/workspace/services/prod/basket-service/.env
+    ssh ${DEPLOY_SSH_USER}@$DEPLOY_SERVER "mkdir -p ~/workspace/services/prod/basket-service/BasketService.Api"
+    scp -o StrictHostKeyChecking=no BasketService/BasketService.Api/.env ${DEPLOY_SSH_USER}@$DEPLOY_SERVER:~/workspace/services/prod/basket-service/BasketService.Api/.env
+    scp -o StrictHostKeyChecking=no BasketService/BasketService.Api/appsettings.json ${DEPLOY_SSH_USER}@$DEPLOY_SERVER:~/workspace/services/prod/basket-service/BasketService.Api/appsettings.json
+
+    echo "Expected BASKET_APP_VERSION=${EXPECTED_BASKET_VERSION}"
+    EFFECTIVE_VAULT_TOKEN="${ONLINE_SHOP_VAULT_TOKEN:-${VAULT_TOKEN:-}}"
+
+    ssh ${DEPLOY_SSH_USER}@$DEPLOY_SERVER "EXPECTED_BASKET_VERSION='${EXPECTED_BASKET_VERSION}' REGISTRY='${IMAGE_REGISTRY}' NEXUS_USER='${NEXUS_USER}' NEXUS_PASSWORD='${NEXUS_PASSWORD}' CONSUL_HTTP_ADDR='${CONSUL_HTTP_ADDR}' CONSUL_HTTP_TOKEN='${CONSUL_HTTP_TOKEN}' CONFIG_CENTER_PREFIX='${CONFIG_CENTER_PREFIX}' VAULT_ADDR='${VAULT_ADDR}' VAULT_TOKEN='${EFFECTIVE_VAULT_TOKEN}' VAULT_MOUNT='${VAULT_MOUNT}' SECRET_STORE_PATH='${SECRET_STORE_PATH}' bash -s" << 'ENDSSH'
+      set -euo pipefail
+
+      set_env_value() {
+        local file="$1"
+        local key="$2"
+        local value="$3"
+        if grep -q "^${key}=" "$file"; then
+          sed -i "s|^${key}=.*|${key}=${value}|" "$file"
+        else
+          echo "${key}=${value}" >> "$file"
+        fi
+      }
+
+      vault_has_key() {
+        local secret_path="$1"
+        local key="$2"
+        local mount="${VAULT_MOUNT}"
+        local rel_path="${secret_path#/}"
+        rel_path="${rel_path#${mount}/}"
+        local primary="${VAULT_ADDR%/}/v1/${mount}/data/${rel_path}"
+        local fallback="http://127.0.0.1:8200/v1/${mount}/data/${rel_path}"
+        local payload
+
+        payload=$(curl -fsS -H "X-Vault-Token: ${VAULT_TOKEN}" "${primary}" 2>/dev/null || true)
+        if [ -z "${payload}" ] && [[ "${VAULT_ADDR}" == *"vault:8200"* ]]; then
+          payload=$(curl -fsS -H "X-Vault-Token: ${VAULT_TOKEN}" "${fallback}" 2>/dev/null || true)
+        fi
+
+        [ -n "${payload}" ] && echo "${payload}" | grep -q "\"${key}\""
+      }
+
+      : "${CONSUL_HTTP_ADDR:?CONSUL_HTTP_ADDR is required}"
+      : "${CONSUL_HTTP_TOKEN:?CONSUL_HTTP_TOKEN is required}"
+      : "${CONFIG_CENTER_PREFIX:=}"
+      : "${VAULT_ADDR:?VAULT_ADDR is required}"
+      : "${VAULT_TOKEN:?VAULT_TOKEN is required}"
+      : "${VAULT_MOUNT:=}"
+      : "${SECRET_STORE_PATH:=}"
+
+      mkdir -p ~/workspace/services/prod/basket-service
+      cd ~/workspace/services/prod/basket-service
+      echo "Remote working directory: $(pwd)"
+      ls -la
+      test -f .env || { echo "Missing remote .env at $(pwd)/.env"; exit 1; }
+
+      REMOTE_CONFIG_CENTER_PREFIX=$(grep "^CONFIG_CENTER_PREFIX=" .env | cut -d'=' -f2- || true)
+      REMOTE_SECRET_STORE_PATH=$(grep "^SECRET_STORE_PATH=" .env | cut -d'=' -f2- || true)
+      REMOTE_VAULT_MOUNT=$(grep "^VAULT_MOUNT=" .env | cut -d'=' -f2- || true)
+      BASE_CONFIG_CENTER_PREFIX="${REMOTE_CONFIG_CENTER_PREFIX:-${CONFIG_CENTER_PREFIX:-}}"
+      BASE_SECRET_STORE_PATH="${REMOTE_SECRET_STORE_PATH:-${SECRET_STORE_PATH:-}}"
+      BASE_VAULT_MOUNT="${REMOTE_VAULT_MOUNT:-${VAULT_MOUNT:-}}"
+      : "${BASE_CONFIG_CENTER_PREFIX:?CONFIG_CENTER_PREFIX is required (remote .env or CI variable)}"
+      : "${BASE_SECRET_STORE_PATH:?SECRET_STORE_PATH is missing in remote .env and CI environment}"
+      : "${BASE_VAULT_MOUNT:?VAULT_MOUNT is missing in remote .env and CI environment}"
+      VAULT_MOUNT="${BASE_VAULT_MOUNT}"
+
+      if [[ "${BASE_CONFIG_CENTER_PREFIX}" == */basket-service ]]; then
+        BASKET_CONFIG_CENTER_PREFIX="${BASE_CONFIG_CENTER_PREFIX}"
+      else
+        BASKET_CONFIG_CENTER_PREFIX="${BASE_CONFIG_CENTER_PREFIX%/}/basket-service"
+      fi
+
+      if [[ "${BASE_SECRET_STORE_PATH}" == */basket-service ]]; then
+        BASKET_SECRET_STORE_PATH="${BASE_SECRET_STORE_PATH}"
+      else
+        BASKET_SECRET_STORE_PATH="${BASE_SECRET_STORE_PATH%/}/basket-service"
+      fi
+
+      if ! vault_has_key "${BASKET_SECRET_STORE_PATH}" "JWT_SECRET"; then
+        echo "JWT_SECRET is missing/unreadable in Vault path: ${BASKET_SECRET_STORE_PATH}"
+        exit 1
+      fi
+
+      REMOTE_BASKET_VERSION_BEFORE=$(grep "^BASKET_APP_VERSION=" .env | cut -d'=' -f2 || true)
+      echo "Remote BASKET_APP_VERSION(before)=${REMOTE_BASKET_VERSION_BEFORE}"
+
+      set_env_value .env CONSUL_HTTP_ADDR "${CONSUL_HTTP_ADDR}"
+      set_env_value .env CONSUL_HTTP_TOKEN "${CONSUL_HTTP_TOKEN}"
+      set_env_value .env CONFIG_CENTER_PREFIX "${BASKET_CONFIG_CENTER_PREFIX}"
+      set_env_value .env REGISTRY "${REGISTRY}"
+      set_env_value .env VAULT_ADDR "${VAULT_ADDR}"
+      set_env_value .env VAULT_TOKEN "${VAULT_TOKEN}"
+      set_env_value .env VAULT_MOUNT "${VAULT_MOUNT}"
+      set_env_value .env SECRET_STORE_PATH "${BASKET_SECRET_STORE_PATH}"
+
+      set_env_value BasketService.Api/.env CONSUL_HTTP_ADDR "${CONSUL_HTTP_ADDR}"
+      set_env_value BasketService.Api/.env CONSUL_HTTP_TOKEN "${CONSUL_HTTP_TOKEN}"
+      set_env_value BasketService.Api/.env CONFIG_CENTER_PREFIX "${BASKET_CONFIG_CENTER_PREFIX}"
+      set_env_value BasketService.Api/.env REGISTRY "${REGISTRY}"
+      set_env_value BasketService.Api/.env VAULT_ADDR "${VAULT_ADDR}"
+      set_env_value BasketService.Api/.env VAULT_TOKEN "${VAULT_TOKEN}"
+      set_env_value BasketService.Api/.env VAULT_MOUNT "${VAULT_MOUNT}"
+      set_env_value BasketService.Api/.env SECRET_STORE_PATH "${BASKET_SECRET_STORE_PATH}"
+
+      REMOTE_BASKET_VERSION=$(grep "^BASKET_APP_VERSION=" .env | cut -d'=' -f2 || true)
+      echo "Remote BASKET_APP_VERSION(after)=${REMOTE_BASKET_VERSION}"
+
+      if [ "${REMOTE_BASKET_VERSION}" != "${EXPECTED_BASKET_VERSION}" ]; then
+        echo "Basket .env sync failed: expected ${EXPECTED_BASKET_VERSION}, got ${REMOTE_BASKET_VERSION}"
+        exit 1
+      fi
+      
+      # Save current image for rollback
+      CURRENT_IMAGE=$(docker inspect --format='{{.Config.Image}}' basket-service 2>/dev/null || echo "none")
+      echo "Current image: $CURRENT_IMAGE"
+
+      # Pull new image
+      echo "Pulling new image..."
+      echo "Resolved image reference from compose:"
+      docker compose config | sed -n '/basketservice:/,/^[^ ]/p' | sed -n '/image:/p'
+      APP_IMAGE="$(docker compose config --images | grep "^${REGISTRY}/" | head -n 1)"
+      : "${APP_IMAGE:?Application image is missing from compose config}"
+      echo "Verifying image loaded by build job..."
+      docker image inspect "${APP_IMAGE}" >/dev/null
+
+      # Deploy with graceful shutdown
+      echo "Deploying new container..."
+      docker compose up -d --pull never --remove-orphans basketservice
+
+      # Wait for health check (max 90 seconds)
+      echo "Waiting for container to be healthy..."
+      TIMEOUT=90
+      ELAPSED=0
+      while [ $ELAPSED -lt $TIMEOUT ]; do
+        STATUS="$(docker inspect --format='{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' basket-service 2>/dev/null || echo "starting")"
+        if [ -z "$STATUS" ]; then STATUS="starting"; fi
+        echo "Health status: $STATUS (${ELAPSED}s)"
+        if [ "$STATUS" = "healthy" ] || [ "$STATUS" = "none" ]; then
+          echo "✅ Container is healthy!"
+          break
+        fi
+        if [ "$STATUS" = "unhealthy" ]; then
+          echo "❌ Container is unhealthy! Rolling back..."
+          docker compose ps basketservice || true
+          docker compose logs --tail=200 basketservice || true
+          if [ "$CURRENT_IMAGE" != "none" ]; then
+            docker compose down basketservice
+            docker run -d --name basket-service-rollback $CURRENT_IMAGE
+            echo "Rolled back to: $CURRENT_IMAGE"
+          else
+            echo "No previous container image found; rollback skipped."
+          fi
+          exit 1
+        fi
+        sleep 5
+        ELAPSED=$((ELAPSED + 5))
+      done
+
+      if [ $ELAPSED -ge $TIMEOUT ]; then
+        echo "⚠️ Health check timeout, but container is running"
+      fi
+
+      # Show status
+      docker compose ps basketservice
+      docker compose logs --tail=20 basketservice
+    ENDSSH
+  - *deploy_health_smoke
+  environment:
+    name: production
+    url: http://87.107.8.155:5269
+  rules:
+  - if: '$CI_COMMIT_BRANCH == "main"'
+    changes:
+    - .gitlab-ci-docs.yml
+    - .corevia/runtime-providers.yaml
+    - scripts/runtime-providers/**/*
+    - BasketService/**/*
+    - shared/**/*
+    when: manual
+  needs:
+  - job: build:basket-service
+  tags:
+  - docker
+
+# PaymentService (5273) - source lives in the independent corevia-payment repo as of
+# DEC-018 (corevia-market/docs/decisions/payment-service-repo-migration-decision-log.md).
+# This job no longer builds an image from local source; it pulls the image
+# corevia-payment's own CI publishes and retags it under market's own image name so
+# deploy:payment-service, the container name, and the health check stay unchanged.
+build:payment-service:
+  stage: build
+  timeout: 20m
+  image: nexus.getcorevia.ir:8083/docker:24-dind
+  services:
+  - name: nexus.getcorevia.ir:8083/docker:24-dind
+    command: [ "--insecure-registry=nexus.getcorevia.ir:8083" ]
+  before_script:
+  - |
+    for i in 1 2 3 4 5; do
+      echo "${NEXUS_PASSWORD}" | docker login -u "${NEXUS_USER}" --password-stdin "${REGISTRY}" && break
+      echo "Registry not ready (attempt ${i}/5). Retrying in 5s..."
+      sleep 5
+    done
+  script:
+  - |
+    set -euo pipefail
+    VERSION=$(grep "PAYMENT_APP_VERSION=" PaymentService/PaymentService.Api/.env | cut -d'=' -f2)
+    SOURCE_IMAGE="${IMAGE_REGISTRY}/payment:${VERSION}"
+    TARGET_IMAGE="${IMAGE_REGISTRY}/payment-service:${VERSION}"
+    echo "Pulling ${SOURCE_IMAGE} (published by corevia-payment's own CI)..."
+    docker pull "${SOURCE_IMAGE}"
+    docker tag "${SOURCE_IMAGE}" "${TARGET_IMAGE}"
+    "$CI_PROJECT_DIR/.ci/push-immutable-image.sh" "${TARGET_IMAGE}"
+    "$CI_PROJECT_DIR/.ci/transfer-image-to-deploy-host.sh" "${TARGET_IMAGE}"
+  rules:
+  - if: '$CI_COMMIT_BRANCH == "main"'
+    changes:
+    - .gitlab-ci.yml
+    - PaymentService/**/*
+  tags:
+  - docker
+  retry:
+    max: 2
+    when:
+    - runner_system_failure
+    - script_failure
+
+deploy:payment-service:
+  stage: deploy
+  image:
+    name: nexus.getcorevia.ir:8083/alpine:ssh
+    entrypoint: [ "" ]
+  timeout: 10m
+  before_script:
+  - eval $(ssh-agent -s)
+  - |
+    if [ -z "${SSH_PRIVATE_KEY:-}" ]; then
+      echo "SSH_PRIVATE_KEY is empty or undefined"
+      exit 1
+    fi
+    if [ -f "${SSH_PRIVATE_KEY}" ]; then
+      cp "${SSH_PRIVATE_KEY}" ~/.ssh_key
+    else
+      printf '%s\n' "${SSH_PRIVATE_KEY}" > ~/.ssh_key
+    fi
+    chmod 600 ~/.ssh_key
+    ssh-add ~/.ssh_key
+  - mkdir -p ~/.ssh && chmod 700 ~/.ssh
+  - ssh-keyscan -H "$DEPLOY_SERVER" >> ~/.ssh/known_hosts 2>/dev/null || true
+  - ssh -o BatchMode=yes -o StrictHostKeyChecking=no -o ConnectTimeout=10 "${DEPLOY_SSH_USER}@$DEPLOY_SERVER" "echo 'SSH auth preflight ok'"
+  script:
+  - |
+    EXPECTED_PAYMENT_VERSION=$(grep "^PAYMENT_APP_VERSION=" PaymentService/PaymentService.Api/.env | cut -d'=' -f2)
+
+    echo "Syncing docker-compose.yml..."
+    scp -o StrictHostKeyChecking=no PaymentService/docker-compose.yml ${DEPLOY_SSH_USER}@$DEPLOY_SERVER:~/workspace/services/prod/payment-service/docker-compose.yml
+
+    echo "Syncing .env file..."
+    scp -o StrictHostKeyChecking=no PaymentService/PaymentService.Api/.env ${DEPLOY_SSH_USER}@$DEPLOY_SERVER:~/workspace/services/prod/payment-service/.env
+    ssh ${DEPLOY_SSH_USER}@$DEPLOY_SERVER "mkdir -p ~/workspace/services/prod/payment-service/PaymentService.Api"
+    scp -o StrictHostKeyChecking=no PaymentService/PaymentService.Api/.env ${DEPLOY_SSH_USER}@$DEPLOY_SERVER:~/workspace/services/prod/payment-service/PaymentService.Api/.env
+    scp -o StrictHostKeyChecking=no PaymentService/PaymentService.Api/appsettings.json ${DEPLOY_SSH_USER}@$DEPLOY_SERVER:~/workspace/services/prod/payment-service/PaymentService.Api/appsettings.json
+
+    echo "Expected PAYMENT_APP_VERSION=${EXPECTED_PAYMENT_VERSION}"
+
+    ssh ${DEPLOY_SSH_USER}@$DEPLOY_SERVER "EXPECTED_PAYMENT_VERSION='${EXPECTED_PAYMENT_VERSION}' REGISTRY='${IMAGE_REGISTRY}' NEXUS_USER='${NEXUS_USER}' NEXUS_PASSWORD='${NEXUS_PASSWORD}' CONSUL_HTTP_ADDR='${CONSUL_HTTP_ADDR}' CONSUL_HTTP_TOKEN='${CONSUL_HTTP_TOKEN}' CONFIG_CENTER_PREFIX='${CONFIG_CENTER_PREFIX}' VAULT_ADDR='${VAULT_ADDR}' VAULT_TOKEN='${VAULT_TOKEN}' VAULT_MOUNT='${VAULT_MOUNT}' SECRET_STORE_PATH='${SECRET_STORE_PATH}' bash -s" << 'ENDSSH'
+      set -euo pipefail
+
+      set_env_value() {
+        local file="$1"
+        local key="$2"
+        local value="$3"
+        if grep -q "^${key}=" "$file"; then
+          sed -i "s|^${key}=.*|${key}=${value}|" "$file"
+        else
+          echo "${key}=${value}" >> "$file"
+        fi
+      }
+
+      : "${CONSUL_HTTP_ADDR:?CONSUL_HTTP_ADDR is required}"
+      : "${CONSUL_HTTP_TOKEN:?CONSUL_HTTP_TOKEN is required}"
+      : "${VAULT_ADDR:?VAULT_ADDR is required}"
+      : "${VAULT_TOKEN:?VAULT_TOKEN is required}"
+
+      REMOTE_CONFIG_CENTER_PREFIX=$(grep "^CONFIG_CENTER_PREFIX=" ~/workspace/services/prod/payment-service/.env | cut -d= -f2- || true)
+      REMOTE_SECRET_STORE_PATH=$(grep "^SECRET_STORE_PATH=" ~/workspace/services/prod/payment-service/.env | cut -d= -f2- || true)
+      REMOTE_VAULT_MOUNT=$(grep "^VAULT_MOUNT=" ~/workspace/services/prod/payment-service/.env | cut -d= -f2- || true)
+      BASE_CONFIG_CENTER_PREFIX="${REMOTE_CONFIG_CENTER_PREFIX:-${CONFIG_CENTER_PREFIX:-}}"
+      BASE_SECRET_STORE_PATH="${REMOTE_SECRET_STORE_PATH:-${SECRET_STORE_PATH:-}}"
+      BASE_VAULT_MOUNT="${REMOTE_VAULT_MOUNT:-${VAULT_MOUNT:-}}"
+      : "${BASE_CONFIG_CENTER_PREFIX:?CONFIG_CENTER_PREFIX is missing in remote .env and CI environment}"
+      : "${BASE_SECRET_STORE_PATH:?SECRET_STORE_PATH is missing in remote .env and CI environment}"
+      : "${BASE_VAULT_MOUNT:?VAULT_MOUNT is missing in remote .env and CI environment}"
+      VAULT_MOUNT="${BASE_VAULT_MOUNT}"
+
+      if [[ "${BASE_CONFIG_CENTER_PREFIX}" == */payment-service ]]; then
+        PAYMENT_CONFIG_CENTER_PREFIX="${BASE_CONFIG_CENTER_PREFIX}"
+      else
+        PAYMENT_CONFIG_CENTER_PREFIX="${BASE_CONFIG_CENTER_PREFIX%/}/payment-service"
+      fi
+
+      if [[ "${BASE_SECRET_STORE_PATH}" == */payment-service ]]; then
+        PAYMENT_SECRET_STORE_PATH="${BASE_SECRET_STORE_PATH}"
+      else
+        PAYMENT_SECRET_STORE_PATH="${BASE_SECRET_STORE_PATH%/}/payment-service"
+      fi
+
+      cd ~/workspace/services/prod/payment-service
+
+      REMOTE_PAYMENT_VERSION_BEFORE=$(grep "^PAYMENT_APP_VERSION=" .env | cut -d'=' -f2 || true)
+      echo "Remote PAYMENT_APP_VERSION(before)=${REMOTE_PAYMENT_VERSION_BEFORE}"
+
+      set_env_value .env CONSUL_HTTP_ADDR "${CONSUL_HTTP_ADDR}"
+      set_env_value .env CONSUL_HTTP_TOKEN "${CONSUL_HTTP_TOKEN}"
+      set_env_value .env CONFIG_CENTER_PREFIX "${PAYMENT_CONFIG_CENTER_PREFIX}"
+      set_env_value .env VAULT_ADDR "${VAULT_ADDR}"
+      set_env_value .env VAULT_TOKEN "${VAULT_TOKEN}"
+      set_env_value .env VAULT_MOUNT "${VAULT_MOUNT}"
+      set_env_value .env SECRET_STORE_PATH "${PAYMENT_SECRET_STORE_PATH}"
+
+      set_env_value PaymentService.Api/.env CONSUL_HTTP_ADDR "${CONSUL_HTTP_ADDR}"
+      set_env_value PaymentService.Api/.env CONSUL_HTTP_TOKEN "${CONSUL_HTTP_TOKEN}"
+      set_env_value PaymentService.Api/.env CONFIG_CENTER_PREFIX "${PAYMENT_CONFIG_CENTER_PREFIX}"
+      set_env_value PaymentService.Api/.env VAULT_ADDR "${VAULT_ADDR}"
+      set_env_value PaymentService.Api/.env VAULT_TOKEN "${VAULT_TOKEN}"
+      set_env_value PaymentService.Api/.env VAULT_MOUNT "${VAULT_MOUNT}"
+      set_env_value PaymentService.Api/.env SECRET_STORE_PATH "${PAYMENT_SECRET_STORE_PATH}"
+
+      REMOTE_PAYMENT_VERSION=$(grep "^PAYMENT_APP_VERSION=" .env | cut -d'=' -f2 || true)
+      echo "Remote PAYMENT_APP_VERSION(after)=${REMOTE_PAYMENT_VERSION}"
+
+      if [ "${REMOTE_PAYMENT_VERSION}" != "${EXPECTED_PAYMENT_VERSION}" ]; then
+        echo "Payment .env sync failed: expected ${EXPECTED_PAYMENT_VERSION}, got ${REMOTE_PAYMENT_VERSION}"
+        exit 1
+      fi
+      APP_IMAGE="$(docker compose config --images | grep "^${REGISTRY}/" | head -n 1)"
+      : "${APP_IMAGE:?Application image is missing from compose config}"
+      echo "Verifying image loaded by build job..."
+      docker image inspect "${APP_IMAGE}" >/dev/null
+      # ConfigLoader reads Consul/Vault during startup, so an unchanged image still needs a new container.
+      docker compose up -d --pull never --remove-orphans --force-recreate paymentservice
+      docker compose ps paymentservice
+      docker compose logs --tail=20 paymentservice
+    ENDSSH
+  - *deploy_health_smoke
+  environment:
+    name: production
+    url: http://87.107.8.155:5273
+  rules:
+  - if: '$CI_COMMIT_BRANCH == "main"'
+    changes:
+    - .gitlab-ci.yml
+    - PaymentService/**/*
+    when: manual
+  needs:
+  - job: build:payment-service
+  tags:
+  - docker
+
+# Read-only diagnostics for the NikPlus Payment/Basket handoff. This job is
+# available only on main when the pipeline definition changes, and never
+# restarts either service. The output is restricted to payment-start failures
+# and redacts common user identifiers and authorization data.
+inspect:payment-service-logs:
+  stage: deploy
+  image:
+    name: nexus.getcorevia.ir:8083/alpine:ssh
+    entrypoint: [ "" ]
+  timeout: 5m
+  before_script:
+  - eval $(ssh-agent -s)
+  - |
+    if [ -z "${SSH_PRIVATE_KEY:-}" ]; then
+      echo "SSH_PRIVATE_KEY is empty or undefined"
+      exit 1
+    fi
+    if [ -f "${SSH_PRIVATE_KEY}" ]; then
+      cp "${SSH_PRIVATE_KEY}" ~/.ssh_key
+    else
+      printf '%s\n' "${SSH_PRIVATE_KEY}" > ~/.ssh_key
+    fi
+    chmod 600 ~/.ssh_key
+    ssh-add ~/.ssh_key
+  - mkdir -p ~/.ssh && chmod 700 ~/.ssh
+  - ssh-keyscan -H "$DEPLOY_SERVER" >> ~/.ssh/known_hosts 2>/dev/null || true
+  - ssh -o BatchMode=yes -o StrictHostKeyChecking=no -o ConnectTimeout=10 "${DEPLOY_SSH_USER}@$DEPLOY_SERVER" "echo 'SSH auth preflight ok'"
+  script:
+  - |
+    ssh -o BatchMode=yes -o StrictHostKeyChecking=no "${DEPLOY_SSH_USER}@$DEPLOY_SERVER" "bash -s" <<'ENDSSH'
+      set -eu
+      cd ~/workspace/services/prod
+      printf 'Payment image: '
+      docker inspect --format '{{.Config.Image}}' payment-service
+      for container in payment-service basket-service; do
+        if ! docker inspect "$container" >/dev/null 2>&1; then
+          echo "Container not found: $container"
+          continue
+        fi
+        echo "--- $container: recent payment-start failures (last 12h) ---"
+        docker logs --since 12h --timestamps "$container" 2>&1 \
+          | grep -Ei 'Sep token request|Sep connection error|Sep request timeout|Gateway connection|Failed to start payment|HTTP request failed|BadGateway|status code 502' \
+          | sed -E \
+              -e 's/(Bearer[[:space:]]+)[A-Za-z0-9._~+\/-]+/\1[REDACTED]/Ig' \
+              -e 's/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/[EMAIL]/g' \
+              -e 's/09[0-9]{9}/[PHONE]/g' \
+              -e 's/[0-9A-Fa-f]{8}-([0-9A-Fa-f]{4}-){3}[0-9A-Fa-f]{12}/[GUID]/g' \
+          | tail -n 60 || true
+      done
+    ENDSSH
+  rules:
+  - if: '$CI_COMMIT_BRANCH == "main"'
+    changes:
+    - .gitlab-ci.yml
+    when: manual
+  # This diagnostic job only reads logs, so allow it to run even if an unrelated
+  # image build fails earlier in the pipeline.
+  needs: []
+  allow_failure: true
+  tags:
+  - docker
+
+# IdentityService (5270)
+build:identity-service:
+  stage: build
+  timeout: 20m
+  image: nexus.getcorevia.ir:8083/docker:24-dind
+  services:
+  - name: nexus.getcorevia.ir:8083/docker:24-dind
+    command: [ "--insecure-registry=nexus.getcorevia.ir:8083" ]
+  before_script:
+  - |
+    for i in 1 2 3 4 5; do
+      echo "${NEXUS_PASSWORD}" | docker login -u "${NEXUS_USER}" --password-stdin "${REGISTRY}" && break
+      echo "Registry not ready (attempt ${i}/5). Retrying in 5s..."
+      sleep 5
+    done
+  script:
+  - cd IdentityService/IdentityService.Api
+  - |
+    VERSION=$(grep "IDENTITY_APP_VERSION=" .env | cut -d'=' -f2)
+    NUGET_CONFIG="$(sh "$CI_PROJECT_DIR/.ci/create-nuget-config.sh")" docker build --network host --secret id=nuget_config,env=NUGET_CONFIG --build-arg DOCKER_REGISTRY=${REGISTRY} -t $IMAGE_REGISTRY/identity-service:$VERSION -f Dockerfile ../..
+    "$CI_PROJECT_DIR/.ci/push-immutable-image.sh" "$IMAGE_REGISTRY/identity-service:$VERSION"
+    "$CI_PROJECT_DIR/.ci/transfer-image-to-deploy-host.sh" "$IMAGE_REGISTRY/identity-service:$VERSION"
+  rules:
+  - if: '$CI_COMMIT_BRANCH == "main"'
+    changes:
+    - .gitlab-ci.yml
+    - .gitlab-ci-docs.yml
+    - .corevia/runtime-providers.yaml
+    - scripts/runtime-providers/**/*
+    - IdentityService/**/*
+    - corevia-kit/packages/DatabaseConnection/**/*
+    - shared/**/*
+  tags:
+  - docker
+  dependencies: []
+  retry:
+    max: 2
+    when:
+    - runner_system_failure
+    - script_failure
+
+deploy:identity-service:
+  stage: deploy
+  image:
+    name: nexus.getcorevia.ir:8083/alpine:ssh
+    entrypoint: [ "" ]
+  timeout: 10m
+  before_script:
+  - eval $(ssh-agent -s)
+  - |
+    if [ -z "${SSH_PRIVATE_KEY:-}" ]; then
+      echo "SSH_PRIVATE_KEY is empty or undefined"
+      exit 1
+    fi
+    if [ -f "${SSH_PRIVATE_KEY}" ]; then
+      cp "${SSH_PRIVATE_KEY}" ~/.ssh_key
+    else
+      printf '%s\n' "${SSH_PRIVATE_KEY}" > ~/.ssh_key
+    fi
+    chmod 600 ~/.ssh_key
+    ssh-add ~/.ssh_key
+  - mkdir -p ~/.ssh && chmod 700 ~/.ssh
+  - ssh-keyscan -H "$DEPLOY_SERVER" >> ~/.ssh/known_hosts 2>/dev/null || true
+  - ssh -o BatchMode=yes -o StrictHostKeyChecking=no -o ConnectTimeout=10 "${DEPLOY_SSH_USER}@$DEPLOY_SERVER" "echo 'SSH auth preflight ok'"
+  script:
+  - |
+    echo "Syncing docker-compose.yml..."
+    scp -o StrictHostKeyChecking=no IdentityService/docker-compose.yml ${DEPLOY_SSH_USER}@$DEPLOY_SERVER:~/workspace/services/prod/identity-service/docker-compose.yml
+
+    echo "Syncing .env file..."
+    scp -o StrictHostKeyChecking=no IdentityService/IdentityService.Api/.env ${DEPLOY_SSH_USER}@$DEPLOY_SERVER:~/workspace/services/prod/identity-service/.env
+    ssh ${DEPLOY_SSH_USER}@$DEPLOY_SERVER "mkdir -p ~/workspace/services/prod/identity-service/IdentityService.Api"
+    scp -o StrictHostKeyChecking=no IdentityService/IdentityService.Api/.env ${DEPLOY_SSH_USER}@$DEPLOY_SERVER:~/workspace/services/prod/identity-service/IdentityService.Api/.env
+    scp -o StrictHostKeyChecking=no IdentityService/IdentityService.Api/appsettings.json ${DEPLOY_SSH_USER}@$DEPLOY_SERVER:~/workspace/services/prod/identity-service/IdentityService.Api/appsettings.json
+
+    echo "Deploying Identity Service to server..."
+    ssh ${DEPLOY_SSH_USER}@$DEPLOY_SERVER "REGISTRY='${IMAGE_REGISTRY}' NEXUS_USER='${NEXUS_USER}' NEXUS_PASSWORD='${NEXUS_PASSWORD}' CONSUL_HTTP_ADDR='${CONSUL_HTTP_ADDR}' CONSUL_HTTP_TOKEN='${CONSUL_HTTP_TOKEN}' CONFIG_CENTER_PREFIX='${CONFIG_CENTER_PREFIX}' VAULT_ADDR='${VAULT_ADDR}' VAULT_TOKEN='${VAULT_TOKEN}' VAULT_MOUNT='${VAULT_MOUNT}' SECRET_STORE_PATH='${SECRET_STORE_PATH}' bash -s" << 'ENDSSH'
+      set -euo pipefail
+
+      set_env_value() {
+        local file="$1"
+        local key="$2"
+        local value="$3"
+        if grep -q "^${key}=" "$file"; then
+          sed -i "s|^${key}=.*|${key}=${value}|" "$file"
+        else
+          echo "${key}=${value}" >> "$file"
+        fi
+      }
+
+      : "${CONSUL_HTTP_ADDR:?CONSUL_HTTP_ADDR is required}"
+      : "${CONSUL_HTTP_TOKEN:?CONSUL_HTTP_TOKEN is required}"
+      : "${VAULT_ADDR:?VAULT_ADDR is required}"
+      : "${VAULT_TOKEN:?VAULT_TOKEN is required}"
+
+      REMOTE_CONFIG_CENTER_PREFIX=$(grep "^CONFIG_CENTER_PREFIX=" ~/workspace/services/prod/identity-service/.env | cut -d= -f2- || true)
+      REMOTE_SECRET_STORE_PATH=$(grep "^SECRET_STORE_PATH=" ~/workspace/services/prod/identity-service/.env | cut -d= -f2- || true)
+      REMOTE_VAULT_MOUNT=$(grep "^VAULT_MOUNT=" ~/workspace/services/prod/identity-service/.env | cut -d= -f2- || true)
+      BASE_CONFIG_CENTER_PREFIX="${REMOTE_CONFIG_CENTER_PREFIX:-${CONFIG_CENTER_PREFIX:-}}"
+      BASE_SECRET_STORE_PATH="${REMOTE_SECRET_STORE_PATH:-${SECRET_STORE_PATH:-}}"
+      BASE_VAULT_MOUNT="${REMOTE_VAULT_MOUNT:-${VAULT_MOUNT:-}}"
+      : "${BASE_CONFIG_CENTER_PREFIX:?CONFIG_CENTER_PREFIX is missing in remote .env and CI environment}"
+      : "${BASE_SECRET_STORE_PATH:?SECRET_STORE_PATH is missing in remote .env and CI environment}"
+      : "${BASE_VAULT_MOUNT:?VAULT_MOUNT is missing in remote .env and CI environment}"
+      VAULT_MOUNT="${BASE_VAULT_MOUNT}"
+
+      if [[ "${BASE_CONFIG_CENTER_PREFIX}" == */identity-service ]]; then
+        IDENTITY_CONFIG_CENTER_PREFIX="${BASE_CONFIG_CENTER_PREFIX}"
+      else
+        IDENTITY_CONFIG_CENTER_PREFIX="${BASE_CONFIG_CENTER_PREFIX%/}/identity-service"
+      fi
+
+      if [[ "${BASE_SECRET_STORE_PATH}" == */identity-service ]]; then
+        IDENTITY_SECRET_STORE_PATH="${BASE_SECRET_STORE_PATH}"
+      else
+        IDENTITY_SECRET_STORE_PATH="${BASE_SECRET_STORE_PATH%/}/identity-service"
+      fi
+
+      cd ~/workspace/services/prod/identity-service
+
+    set_env_value .env CONSUL_HTTP_ADDR "${CONSUL_HTTP_ADDR}"
+    set_env_value .env CONSUL_HTTP_TOKEN "${CONSUL_HTTP_TOKEN}"
+    set_env_value .env CONFIG_CENTER_PREFIX "${IDENTITY_CONFIG_CENTER_PREFIX}"
+    set_env_value .env VAULT_ADDR "${VAULT_ADDR}"
+    set_env_value .env VAULT_TOKEN "${VAULT_TOKEN}"
+      set_env_value .env VAULT_MOUNT "${VAULT_MOUNT}"
+      set_env_value .env SECRET_STORE_PATH "${IDENTITY_SECRET_STORE_PATH}"
+
+    set_env_value IdentityService.Api/.env CONSUL_HTTP_ADDR "${CONSUL_HTTP_ADDR}"
+    set_env_value IdentityService.Api/.env CONSUL_HTTP_TOKEN "${CONSUL_HTTP_TOKEN}"
+    set_env_value IdentityService.Api/.env CONFIG_CENTER_PREFIX "${IDENTITY_CONFIG_CENTER_PREFIX}"
+    set_env_value IdentityService.Api/.env VAULT_ADDR "${VAULT_ADDR}"
+    set_env_value IdentityService.Api/.env VAULT_TOKEN "${VAULT_TOKEN}"
+    set_env_value IdentityService.Api/.env VAULT_MOUNT "${VAULT_MOUNT}"
+      set_env_value IdentityService.Api/.env SECRET_STORE_PATH "${IDENTITY_SECRET_STORE_PATH}"
+      APP_IMAGE="$(docker compose config --images | grep "^${REGISTRY}/" | head -n 1)"
+      : "${APP_IMAGE:?Application image is missing from compose config}"
+      echo "Verifying image loaded by build job..."
+      docker image inspect "${APP_IMAGE}" >/dev/null
+      docker compose up -d --pull never --remove-orphans identityservice
+      docker compose ps identityservice
+      docker compose logs --tail=20 identityservice
+    ENDSSH
+  - *deploy_health_smoke
+  environment:
+    name: production
+    url: http://87.107.8.155:5270
+  rules:
+  - if: '$CI_COMMIT_BRANCH == "main"'
+    changes:
+    - .gitlab-ci.yml
+    - .gitlab-ci-docs.yml
+    - .corevia/runtime-providers.yaml
+    - scripts/runtime-providers/**/*
+    - IdentityService/**/*
+    - shared/**/*
+    when: manual
+  needs:
+  - job: build:identity-service
+  tags:
+  - docker
+
+# Gateway (5280)
+build:gateway:
+  stage: build
+  timeout: 20m
+  image: nexus.getcorevia.ir:8083/docker:24-dind
+  services:
+  - name: nexus.getcorevia.ir:8083/docker:24-dind
+    command: [ "--insecure-registry=nexus.getcorevia.ir:8083" ]
+  before_script:
+  - |
+    for i in 1 2 3 4 5; do
+      echo "${NEXUS_PASSWORD}" | docker login -u "${NEXUS_USER}" --password-stdin "${REGISTRY}" && break
+      echo "Registry not ready (attempt ${i}/5). Retrying in 5s..."
+      sleep 5
+    done
+  script:
+  - cd Gateway/Gateway.Api
+  - |
+    VERSION=$(grep "GATEWAY_APP_VERSION=" .env | cut -d'=' -f2)
+    NUGET_CONFIG="$(sh "$CI_PROJECT_DIR/.ci/create-nuget-config.sh")" docker build --network host --secret id=nuget_config,env=NUGET_CONFIG --build-arg DOCKER_REGISTRY=${REGISTRY} -t $IMAGE_REGISTRY/gateway:$VERSION -f Dockerfile ../..
+    "$CI_PROJECT_DIR/.ci/push-immutable-image.sh" "$IMAGE_REGISTRY/gateway:$VERSION"
+    "$CI_PROJECT_DIR/.ci/transfer-image-to-deploy-host.sh" "$IMAGE_REGISTRY/gateway:$VERSION"
+  rules:
+  - if: '$CI_COMMIT_BRANCH == "main"'
+    changes:
+    - .gitlab-ci-docs.yml
+    - .corevia/runtime-providers.yaml
+    - scripts/runtime-providers/**/*
+    - Gateway/**/*
+    - IdentityService/ocelot.identity.json
+    - CustomerService/ocelot.customer.json
+    - InvoiceService/ocelot.invoice.json
+    - shared/**/*
+  tags:
+  - docker
+  retry:
+    max: 2
+    when:
+    - runner_system_failure
+    - script_failure
+
+deploy:gateway:
+  stage: deploy
+  image:
+    name: nexus.getcorevia.ir:8083/alpine:ssh
+    entrypoint: [ "" ]
+  timeout: 10m
+  before_script:
+  - eval $(ssh-agent -s)
+  - |
+    if [ -z "${SSH_PRIVATE_KEY:-}" ]; then
+      echo "SSH_PRIVATE_KEY is empty or undefined"
+      exit 1
+    fi
+    if [ -f "${SSH_PRIVATE_KEY}" ]; then
+      cp "${SSH_PRIVATE_KEY}" ~/.ssh_key
+    else
+      printf '%s\n' "${SSH_PRIVATE_KEY}" > ~/.ssh_key
+    fi
+    chmod 600 ~/.ssh_key
+    ssh-add ~/.ssh_key
+  - mkdir -p ~/.ssh && chmod 700 ~/.ssh
+  - ssh-keyscan -H "$DEPLOY_SERVER" >> ~/.ssh/known_hosts 2>/dev/null || true
+  - ssh -o BatchMode=yes -o StrictHostKeyChecking=no -o ConnectTimeout=10 "${DEPLOY_SSH_USER}@$DEPLOY_SERVER" "echo 'SSH auth preflight ok'"
+  script:
+  - |
+    EXPECTED_GATEWAY_VERSION=$(grep "^GATEWAY_APP_VERSION=" Gateway/Gateway.Api/.env | cut -d'=' -f2)
+
+    echo "Syncing docker-compose.yml..."
+    scp -o StrictHostKeyChecking=no Gateway/docker-compose.yml ${DEPLOY_SSH_USER}@$DEPLOY_SERVER:~/workspace/services/prod/gateway/docker-compose.yml
+
+    echo "Syncing .env file..."
+    scp -o StrictHostKeyChecking=no Gateway/Gateway.Api/.env ${DEPLOY_SSH_USER}@$DEPLOY_SERVER:~/workspace/services/prod/gateway/.env
+    ssh ${DEPLOY_SSH_USER}@$DEPLOY_SERVER "mkdir -p ~/workspace/services/prod/gateway/Gateway.Api"
+    scp -o StrictHostKeyChecking=no Gateway/Gateway.Api/.env ${DEPLOY_SSH_USER}@$DEPLOY_SERVER:~/workspace/services/prod/gateway/Gateway.Api/.env
+    scp -o StrictHostKeyChecking=no Gateway/Gateway.Api/appsettings.json ${DEPLOY_SSH_USER}@$DEPLOY_SERVER:~/workspace/services/prod/gateway/Gateway.Api/appsettings.json
+
+    echo "Expected GATEWAY_APP_VERSION=${EXPECTED_GATEWAY_VERSION}"
+
+    ssh ${DEPLOY_SSH_USER}@$DEPLOY_SERVER "EXPECTED_GATEWAY_VERSION='${EXPECTED_GATEWAY_VERSION}' REGISTRY='${IMAGE_REGISTRY}' NEXUS_USER='${NEXUS_USER}' NEXUS_PASSWORD='${NEXUS_PASSWORD}' CONSUL_HTTP_ADDR='${CONSUL_HTTP_ADDR}' CONSUL_HTTP_TOKEN='${CONSUL_HTTP_TOKEN}' CONFIG_CENTER_PREFIX='${CONFIG_CENTER_PREFIX}' VAULT_ADDR='${VAULT_ADDR}' VAULT_TOKEN='${VAULT_TOKEN}' VAULT_MOUNT='${VAULT_MOUNT}' SECRET_STORE_PATH='${SECRET_STORE_PATH}' bash -s" << 'ENDSSH'
+      set -euo pipefail
+
+      set_env_value() {
+        local file="$1"
+        local key="$2"
+        local value="$3"
+        if grep -q "^${key}=" "$file"; then
+          sed -i "s|^${key}=.*|${key}=${value}|" "$file"
+        else
+          echo "${key}=${value}" >> "$file"
+        fi
+      }
+
+      : "${CONSUL_HTTP_ADDR:?CONSUL_HTTP_ADDR is required}"
+      : "${CONSUL_HTTP_TOKEN:?CONSUL_HTTP_TOKEN is required}"
+      : "${VAULT_ADDR:?VAULT_ADDR is required}"
+      : "${VAULT_TOKEN:?VAULT_TOKEN is required}"
+
+      REMOTE_CONFIG_CENTER_PREFIX=$(grep "^CONFIG_CENTER_PREFIX=" ~/workspace/services/prod/gateway/.env | cut -d= -f2- || true)
+      REMOTE_SECRET_STORE_PATH=$(grep "^SECRET_STORE_PATH=" ~/workspace/services/prod/gateway/.env | cut -d= -f2- || true)
+      REMOTE_VAULT_MOUNT=$(grep "^VAULT_MOUNT=" ~/workspace/services/prod/gateway/.env | cut -d= -f2- || true)
+      BASE_CONFIG_CENTER_PREFIX="${REMOTE_CONFIG_CENTER_PREFIX:-${CONFIG_CENTER_PREFIX:-}}"
+      BASE_SECRET_STORE_PATH="${REMOTE_SECRET_STORE_PATH:-${SECRET_STORE_PATH:-}}"
+      BASE_VAULT_MOUNT="${REMOTE_VAULT_MOUNT:-${VAULT_MOUNT:-}}"
+      : "${BASE_CONFIG_CENTER_PREFIX:?CONFIG_CENTER_PREFIX is missing in remote .env and CI environment}"
+      : "${BASE_SECRET_STORE_PATH:?SECRET_STORE_PATH is missing in remote .env and CI environment}"
+      : "${BASE_VAULT_MOUNT:?VAULT_MOUNT is missing in remote .env and CI environment}"
+      VAULT_MOUNT="${BASE_VAULT_MOUNT}"
+
+      if [[ "${BASE_CONFIG_CENTER_PREFIX}" == */gateway ]]; then
+        GATEWAY_CONFIG_CENTER_PREFIX="${BASE_CONFIG_CENTER_PREFIX}"
+      else
+        GATEWAY_CONFIG_CENTER_PREFIX="${BASE_CONFIG_CENTER_PREFIX%/}/gateway"
+      fi
+
+      if [[ "${BASE_SECRET_STORE_PATH}" == */gateway ]]; then
+        GATEWAY_SECRET_STORE_PATH="${BASE_SECRET_STORE_PATH}"
+      else
+        GATEWAY_SECRET_STORE_PATH="${BASE_SECRET_STORE_PATH%/}/gateway"
+      fi
+
+      cd ~/workspace/services/prod/gateway
+      REMOTE_GATEWAY_VERSION_BEFORE=$(grep "^GATEWAY_APP_VERSION=" .env | cut -d'=' -f2 || true)
+      echo "Remote GATEWAY_APP_VERSION(before)=${REMOTE_GATEWAY_VERSION_BEFORE}"
+
+      set_env_value .env CONSUL_HTTP_ADDR "${CONSUL_HTTP_ADDR}"
+      set_env_value .env CONSUL_HTTP_TOKEN "${CONSUL_HTTP_TOKEN}"
+      set_env_value .env CONFIG_CENTER_PREFIX "${GATEWAY_CONFIG_CENTER_PREFIX}"
+      set_env_value .env VAULT_ADDR "${VAULT_ADDR}"
+      set_env_value .env VAULT_TOKEN "${VAULT_TOKEN}"
+      set_env_value .env VAULT_MOUNT "${VAULT_MOUNT}"
+      set_env_value .env SECRET_STORE_PATH "${GATEWAY_SECRET_STORE_PATH}"
+
+      set_env_value Gateway.Api/.env CONSUL_HTTP_ADDR "${CONSUL_HTTP_ADDR}"
+      set_env_value Gateway.Api/.env CONSUL_HTTP_TOKEN "${CONSUL_HTTP_TOKEN}"
+      set_env_value Gateway.Api/.env CONFIG_CENTER_PREFIX "${GATEWAY_CONFIG_CENTER_PREFIX}"
+      set_env_value Gateway.Api/.env VAULT_ADDR "${VAULT_ADDR}"
+      set_env_value Gateway.Api/.env VAULT_TOKEN "${VAULT_TOKEN}"
+      set_env_value Gateway.Api/.env VAULT_MOUNT "${VAULT_MOUNT}"
+      set_env_value Gateway.Api/.env SECRET_STORE_PATH "${GATEWAY_SECRET_STORE_PATH}"
+
+      REMOTE_GATEWAY_VERSION=$(grep "^GATEWAY_APP_VERSION=" .env | cut -d'=' -f2 || true)
+      echo "Remote GATEWAY_APP_VERSION(after)=${REMOTE_GATEWAY_VERSION}"
+
+      if [ "${REMOTE_GATEWAY_VERSION}" != "${EXPECTED_GATEWAY_VERSION}" ]; then
+        echo "Gateway .env sync failed: expected ${EXPECTED_GATEWAY_VERSION}, got ${REMOTE_GATEWAY_VERSION}"
+        exit 1
+      fi
+      APP_IMAGE="$(docker compose config --images | grep "^${REGISTRY}/" | head -n 1)"
+      : "${APP_IMAGE:?Application image is missing from compose config}"
+      echo "Verifying image loaded by build job..."
+      docker image inspect "${APP_IMAGE}" >/dev/null
+      docker compose up -d --pull never --remove-orphans gateway
+      docker compose ps gateway
+      docker compose logs --tail=20 gateway
+    ENDSSH
+  - *deploy_health_smoke
+  environment:
+    name: production
+    url: http://87.107.8.155:5280
+  rules:
+  - if: '$CI_COMMIT_BRANCH == "main"'
+    changes:
+    - .gitlab-ci-docs.yml
+    - .corevia/runtime-providers.yaml
+    - scripts/runtime-providers/**/*
+    - Gateway/**/*
+    - shared/**/*
+    when: manual
+  needs:
+  - job: build:gateway
+  tags:
+  - docker

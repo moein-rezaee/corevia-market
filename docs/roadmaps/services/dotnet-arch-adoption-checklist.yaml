@@ -1,0 +1,55 @@
+# Per-service DotNetArch adoption checklist. Add or remove items here; every service phase of
+# dotnet-arch-adoption-roadmap executes the CURRENT list and back-fills earlier services when it grows.
+version: 2
+items:
+  A:
+    title: Prepare
+    items:
+      - "A1 Latest tool branch pulled and tests green"
+      - "A2 Latest service branch pulled; working tree clean; main and develop in sync"
+      - "A3 Baseline: build, test count and result recorded"
+  B:
+    title: Detect
+    items:
+      - "B1 `doctor --json` saved under docs/evidence"
+      - "B2 Every finding classified: required (fix) / variation (adopt) / unknown (ask)"
+      - "B3 Findings that need business-code changes listed separately"
+  C:
+    title: Adopt
+    items:
+      - "C1 `.net-arch/project.yml`, `rules.yml`, `profile.yml`, `generated.lock` present"
+      - "C2 Layers, optional provider projects and entities recorded in state"
+      - "C3 Accepted deviations recorded as exceptions with a reason"
+      - "C4 Independence test passed (delete `.net-arch/`; build and tests pass)"
+      - "C5 Adopt changed zero source files"
+  D:
+    title: Fix
+    items:
+      - "D1 Build hygiene: Directory.Build.props, central packages, .editorconfig, warnings-as-errors"
+      - "D2 Container: non-root user, .dockerignore, multi-stage"
+      - "D3 Configuration: appsettings/.env examples in sync; no secret literals"
+      - "D4 Docs: README pair, AGENTS.md, INDEX, specs, openapi snapshot, bilingual pairs"
+      - "D5 Tests: a test project per layer; coverage measured and above the agreed threshold"
+      - "D6 Code rules (console, sync-over-async, IQueryable, CORS) fixed or recorded as exceptions"
+      - "D7 MCP: parity and governance recorded (if the service has an MCP host)"
+      - "D8 Layout v3 (ABP): src/, test/, etc/ at the root; no leftover old folders after the move"
+      - "D9 ABP layer projects exist exactly where files belong in them (Domain.Shared, Application.Contracts, HttpApi) and none is empty; namespaces unchanged"
+      - "D11 API request/response models live in Application.Contracts; Compose files live in etc/docker/; no file is left in a non-standard place"
+      - "D12 A service with controllers has its typed client (HttpApi.Client) generated over the Kit REST client, with tests; unsupported actions are recorded"
+      - "D10 Files the service publishes (e.g. gateway route declaration) live in the service under etc/; no duplicate copy elsewhere is the source of truth"
+  E:
+    title: Verify
+    items:
+      - "E1 Build green; test count and result >= baseline"
+      - "E2 `service-migration.validate` passes"
+      - "E3 Docker build proof refreshed for the final commit"
+      - "E4 `doctor` (with standards: [abp]) reports zero errors and zero unexplained warnings"
+      - "E5 Logic-preservation tests pass (Gateway, SepidarGateway)"
+  F:
+    title: Report
+    items:
+      - "F1 Owner report delivered (changes, lessons, risks)"
+      - "F2 Tool gaps filed and fixed in DotNetArch with tests and docs"
+      - "F3 Checklist amended; earlier services back-filled for new items"
+      - "F4 Roadmap tick and status catalog updated"
+      - "F5 Both branches synced and pushed (tool + service)"

@@ -1,0 +1,89 @@
+pattern: roadmap.create-or-update
+roadmap:
+  title: Market Decomposition Status Catalog
+  path: corevia-market/docs/roadmaps/services/market-decomposition-status-catalog.fa.md
+  owner: Platform Engineering (Moein Rezaee)
+  status: Active
+language:
+  primary: fa
+  bilingual_required: true
+intent:
+  purpose: >-
+    Keep the Market Decomposition Status Catalog's IdentityService/
+    corevia-identity row synchronized with real, re-verified state after every
+    one of the service-repo-migration.orchestrate run's ten Phase C steps, per
+    the master roadmap's item-10 requirement ("update the status catalog row
+    for that service immediately after each step above, not only at the end").
+  endpoint:
+    - IdentityService's row in the status catalog reflects real, re-verified
+      state for all ten Phase C steps once the Identity orchestrator run
+      completes, not assumed/carried-over state.
+    - No step is marked complete in the catalog without the corresponding
+      child Pattern's own status/evidence output backing it.
+  scope:
+    - Updating the IdentityService / corevia-identity row(s) across the
+      catalog's tables as each of the ten orchestrator steps for Identity
+      completes.
+    - Re-verifying real state (not re-stating planned state) before each row
+      update, per the master roadmap's Troubleshooting note ("re-run a
+      read-only audit before continuing -- do not trust a stale catalog
+      entry").
+  out_of_scope:
+    - Changing the master roadmap's Phase C checklist itself.
+    - Updating any other service's row as a side effect of Identity's run.
+    - Any multi-tenant launch capability row/column (explicitly out of scope
+      for all Phase C work).
+links:
+  parent: corevia-market/docs/roadmaps/services/market-decomposition-master-roadmap.fa.md
+  depends_on:
+    - corevia-market/docs/roadmaps/services/market-decomposition-master-roadmap.md
+    - corevia-standards/patterns/service-repo-migration.orchestrate/pattern.yaml
+  updates:
+    - corevia-market/docs/roadmaps/services/market-decomposition-status-catalog.md
+    - corevia-market/docs/roadmaps/services/market-decomposition-status-catalog.fa.md
+sections:
+  pattern_detection_gate: true
+  phases:
+    - name: Identity Row Synchronization
+      tasks:
+        - Update the row after step 1 (repo-bootstrap) per service-repo.provision's status output for corevia-bridge/values/service-repos/corevia-identity.yaml.
+        - Update the row after step 2 (monorepo-extraction) once the source/destination file-list diff is reconciled with nothing silently dropped.
+        - Update the row after step 3 (kit-migration) once Identity's Corevia.Kit.* package set is confirmed, including the SqlServerConnection open-decision outcome.
+        - Update the row after step 4 (standards-connection-verify) once .corevia/follows.yaml, skills.yaml, validators.yaml are confirmed pinned.
+        - Update the row after steps 5a/5b (specs-separation, agent-context-separation) once corevia-identity's own OpenSpec/TestSpec and scoped AGENTS.md/roadmap docs exist.
+        - Update the row after step 6 (knowledge-graphify) once corevia-knowledge/generated/per-repo/identity.technical-graph.json reflects the extracted repo.
+        - Update the row after step 7 (mcp-sibling) once mcp-contract.validate and mcp-permission-parity.validate pass against corevia-identity's own MCP manifest.
+        - Update the row after step 8 (cicd-split) once the CI-only pipeline, CD deploy-values template, and the no-automatic-version-deletion rule are confirmed split and applied.
+        - Do not mark Identity's monorepo copy removed per service: the removal (Phase C item 10) is deferred to the final global removal step (Phase E); until then the row reads "frozen until final removal".
+      acceptance:
+        - Every row update reflects a re-verified check at the time of the update, not an assumption carried over from a prior phase or from this values file's own drafting.
+        - No row marks a step complete without the corresponding pattern's own status/evidence output cited as the source.
+        - The row never marks the monorepo removal complete before the final Phase E step has run for all services.
+  definition_of_done:
+    - IdentityService's catalog row(s) show real, re-verified status for all
+      ten Phase C steps once the Identity orchestrator run completes.
+    - No step's completion is recorded in the catalog without reverification
+      evidence from that step's own pattern.
+  validation:
+    - The catalog's Markdown tables remain valid and render correctly.
+    - Every row claim matches the referenced pattern's actual status/evidence
+      output, not prose recollection.
+    - No raw secrets appear anywhere in the catalog.
+  update_policy:
+    allowed:
+      - Update IdentityService's row status cells as each Phase C step
+        completes.
+      - Append a dated Change Log entry describing what was re-verified and
+        updated.
+    requires_decision:
+      - Marking Identity's monorepo removal complete before the final Phase E
+        global removal step has run (its copy stays frozen until then).
+      - Changing any other service's row as a side effect of Identity's
+        orchestrator run.
+      - Deleting prior Change Log history instead of appending to it.
+  changelog: true
+  metadata: true
+safety:
+  preserve_existing_history: true
+  no_delete_without_approval: true
+  no_raw_secrets: true

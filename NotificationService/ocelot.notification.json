@@ -1,0 +1,31 @@
+{
+  "Routes": [
+    {
+      "DownstreamPathTemplate": "/v1/api/Notifications/{everything}",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [{ "Host": "notification-service", "Port": 5260 }],
+      "UpstreamPathTemplate": "/v1/api/Notifications/{everything}",
+      "UpstreamHttpMethod": ["GET", "POST", "PUT", "DELETE", "PATCH"],
+      "SwaggerKey": "notification"
+    },
+    {
+      "DownstreamPathTemplate": "/v1/api/Push/{everything}",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [{ "Host": "notification-service", "Port": 5260 }],
+      "UpstreamPathTemplate": "/v1/api/Push/{everything}",
+      "UpstreamHttpMethod": ["GET", "POST", "PUT", "DELETE"],
+      "SwaggerKey": "notification"
+    },
+    {
+      "DownstreamPathTemplate": "/v1/api/Push/vapid-public-key",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [{ "Host": "notification-service", "Port": 5260 }],
+      "UpstreamPathTemplate": "/v1/api/Push/vapid-public-key",
+      "UpstreamHttpMethod": ["GET"],
+      "SwaggerKey": "notification",
+      "AuthenticationOptions": {
+        "AuthenticationProviderKey": null
+      }
+    }
+  ]
+}

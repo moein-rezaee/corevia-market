@@ -1,0 +1,100 @@
+{
+  "Routes": [
+    {
+      "DownstreamPathTemplate": "/v1/api/Me/Customer",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [{ "Host": "customer-service", "Port": 5265 }],
+      "UpstreamPathTemplate": "/v1/api/Me/Customer",
+      "UpstreamHttpMethod": ["GET", "PUT"],
+      "SwaggerKey": "customer",
+      "AuthenticationOptions": {
+        "AuthenticationProviderKey": "Bearer",
+        "AllowedScopes": [ "customer.self", "customer.read", "customer.write" ]
+      }
+    },
+    {
+      "DownstreamPathTemplate": "/v1/api/Me/ProfileStatus",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [{ "Host": "customer-service", "Port": 5265 }],
+      "UpstreamPathTemplate": "/v1/api/Me/ProfileStatus",
+      "UpstreamHttpMethod": ["GET"],
+      "SwaggerKey": "customer",
+      "AuthenticationOptions": {
+        "AuthenticationProviderKey": "Bearer",
+        "AllowedScopes": [ "customer.self", "customer.read" ]
+      }
+    },
+    {
+      "DownstreamPathTemplate": "/v1/api/Customer/{everything}",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [{ "Host": "customer-service", "Port": 5265 }],
+      "UpstreamPathTemplate": "/v1/api/Customer/{everything}",
+      "UpstreamHttpMethod": ["GET", "POST", "PUT", "DELETE", "PATCH"],
+      "SwaggerKey": "customer",
+      "AuthenticationOptions": {
+        "AuthenticationProviderKey": "Bearer",
+        "AllowedScopes": [ "customer.read", "customer.write" ]
+      }
+    },
+    {
+      "DownstreamPathTemplate": "/v1/api/CustomerCategory/{everything}",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [{ "Host": "customer-service", "Port": 5265 }],
+      "UpstreamPathTemplate": "/v1/api/CustomerCategory/{everything}",
+      "UpstreamHttpMethod": ["GET", "POST", "PUT", "DELETE", "PATCH"],
+      "SwaggerKey": "customer",
+      "AuthenticationOptions": {
+        "AuthenticationProviderKey": "Bearer",
+        "AllowedScopes": [ "customer.read", "customer.write" ]
+      }
+    },
+    {
+      "DownstreamPathTemplate": "/v1/api/Phone/{everything}",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [{ "Host": "customer-service", "Port": 5265 }],
+      "UpstreamPathTemplate": "/v1/api/Phone/{everything}",
+      "UpstreamHttpMethod": ["GET", "POST", "PUT", "DELETE", "PATCH"],
+      "SwaggerKey": "customer",
+      "AuthenticationOptions": {
+        "AuthenticationProviderKey": "Bearer",
+        "AllowedScopes": [ "customer.read", "customer.write" ]
+      }
+    },
+    {
+      "DownstreamPathTemplate": "/v1/api/Address/{everything}",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [{ "Host": "customer-service", "Port": 5265 }],
+      "UpstreamPathTemplate": "/v1/api/Address/{everything}",
+      "UpstreamHttpMethod": ["GET", "POST", "PUT", "DELETE", "PATCH"],
+      "SwaggerKey": "customer",
+      "AuthenticationOptions": {
+        "AuthenticationProviderKey": "Bearer",
+        "AllowedScopes": [ "customer.read", "customer.write" ]
+      }
+    },
+    {
+      "DownstreamPathTemplate": "/v1/api/City/{everything}",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [{ "Host": "customer-service", "Port": 5265 }],
+      "UpstreamPathTemplate": "/v1/api/City/{everything}",
+      "UpstreamHttpMethod": ["GET"],
+      "SwaggerKey": "customer"
+    },
+    {
+      "DownstreamPathTemplate": "/v1/api/Province/{everything}",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [{ "Host": "customer-service", "Port": 5265 }],
+      "UpstreamPathTemplate": "/v1/api/Province/{everything}",
+      "UpstreamHttpMethod": ["GET"],
+      "SwaggerKey": "customer"
+    },
+    {
+      "DownstreamPathTemplate": "/v1/api/Country/{everything}",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [{ "Host": "customer-service", "Port": 5265 }],
+      "UpstreamPathTemplate": "/v1/api/Country/{everything}",
+      "UpstreamHttpMethod": ["GET"],
+      "SwaggerKey": "customer"
+    }
+  ]
+}

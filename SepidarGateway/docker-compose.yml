@@ -1,0 +1,68 @@
+services:
+  sepidargateway:
+    image: ${REGISTRY:-nexus.getcorevia.ir:8083}/sepidar-gateway:${SEPIDAR_GATEWAY_APP_VERSION:-0.0.0}
+    container_name: sepidar-gateway
+    build:
+      context: ..
+      dockerfile: SepidarGateway/SepidarGateway.Api/Dockerfile
+      args:
+        DOCKER_REGISTRY: ${REGISTRY:-nexus.getcorevia.ir:8083}
+      secrets:
+        - nuget_config
+    env_file:
+    - ./SepidarGateway.Api/.env
+    environment:
+    - DOTNET_GCHeapHardLimitPercent=70
+    ports:
+    - 5090:5090
+    volumes:
+    - type: bind
+      source: ./SepidarGateway.Api/appsettings.json
+      target: /app/appsettings.json
+    - type: bind
+      source: ./SepidarGateway.Api/.env
+      target: /app/.env
+    - type: bind
+      source: ./SepidarGateway.Api/ocelot.json
+      target: /app/ocelot.json
+    networks:
+    - gateway
+    - services
+    - data
+    stop_grace_period: 30s
+    healthcheck:
+      test:
+      - CMD
+      - curl
+      - -fsS
+      - http://localhost:5090/gateway/v1/api/Health
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    restart: always
+    logging:
+      driver: json-file
+      options:
+        max-size: 20m
+        max-file: '5'
+    deploy:
+      resources:
+        limits:
+          cpus: '0.40'
+          memory: 512M
+        reservations:
+          memory: 256M
+networks:
+  gateway:
+    external: true
+    name: gateway
+  services:
+    external: true
+    name: services
+  data:
+    external: true
+    name: data
+secrets:
+  nuget_config:
+    environment: NUGET_CONFIG

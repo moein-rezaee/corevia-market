@@ -1,0 +1,40 @@
+{
+  "Routes": [
+    {
+      "DownstreamPathTemplate": "/v1/api/Order/{everything}",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [{ "Host": "order-service", "Port": 5271 }],
+      "UpstreamPathTemplate": "/v1/api/Order/{everything}",
+      "UpstreamHttpMethod": ["GET", "POST", "PUT", "DELETE", "PATCH"],
+      "SwaggerKey": "order",
+      "AuthenticationOptions": {
+        "AuthenticationProviderKey": "Bearer",
+        "AllowedScopes": [ "order.write" ]
+      }
+    },
+    {
+      "DownstreamPathTemplate": "/v1/api/Me/Orders/{everything}",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [{ "Host": "order-service", "Port": 5271 }],
+      "UpstreamPathTemplate": "/v1/api/Me/Orders/{everything}",
+      "UpstreamHttpMethod": ["GET"],
+      "SwaggerKey": "order",
+      "AuthenticationOptions": {
+        "AuthenticationProviderKey": "Bearer",
+        "AllowedScopes": [ "order.self", "order.write" ]
+      }
+    },
+    {
+      "DownstreamPathTemplate": "/v1/api/Me/Orders",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [{ "Host": "order-service", "Port": 5271 }],
+      "UpstreamPathTemplate": "/v1/api/Me/Orders",
+      "UpstreamHttpMethod": ["GET", "POST"],
+      "SwaggerKey": "order",
+      "AuthenticationOptions": {
+        "AuthenticationProviderKey": "Bearer",
+        "AllowedScopes": [ "order.self", "order.write" ]
+      }
+    }
+  ]
+}

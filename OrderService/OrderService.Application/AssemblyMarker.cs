@@ -1,0 +1,6 @@
+namespace OrderService.Application;
+
+public sealed class AssemblyMarker
+{
+}
+

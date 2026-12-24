@@ -1,0 +1,41 @@
+{
+  "Routes": [
+    {
+      "DownstreamPathTemplate": "/v1/api/Invoice/{everything}",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [{ "Host": "invoice-service", "Port": 5272 }],
+      "UpstreamPathTemplate": "/v1/api/Invoice/{everything}",
+      "UpstreamHttpMethod": ["GET", "POST"],
+      "SwaggerKey": "invoice",
+      "AuthenticationOptions": {
+        "AuthenticationProviderKey": "Bearer",
+        "AllowedScopes": [ "invoice.write", "invoices.read", "invoices.create" ]
+      }
+    },
+    {
+      "DownstreamPathTemplate": "/v1/api/Me/Invoices/{everything}",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [{ "Host": "invoice-service", "Port": 5272 }],
+      "UpstreamPathTemplate": "/v1/api/Me/Invoices/{everything}",
+      "UpstreamHttpMethod": ["GET"],
+      "SwaggerKey": "invoice",
+      "AuthenticationOptions": {
+        "AuthenticationProviderKey": "Bearer",
+        "AllowedScopes": [ "invoice.self", "invoice.write" ]
+      }
+    },
+    {
+      "DownstreamPathTemplate": "/v1/api/Me/Invoices",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [{ "Host": "invoice-service", "Port": 5272 }],
+      "UpstreamPathTemplate": "/v1/api/Me/Invoices",
+      "UpstreamHttpMethod": ["GET"],
+      "SwaggerKey": "invoice",
+      "AuthenticationOptions": {
+        "AuthenticationProviderKey": "Bearer",
+        "AllowedScopes": [ "invoice.self", "invoice.write" ]
+      }
+    }
+  ]
+}
+

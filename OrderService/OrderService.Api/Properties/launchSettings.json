@@ -1,0 +1,40 @@
+{
+	"profiles": {
+		"http": {
+			"commandName": "Project",
+			"dotnetRunMessages": true,
+			"launchBrowser": false,
+			"applicationUrl": "http://localhost:5271",
+			"environmentVariables": {
+				"ASPNETCORE_ENVIRONMENT": "Development",
+				"SERVICE_PROVIDER": "SepidarDB",
+				"IDENTITY_BASE_URL": "http://87.107.8.155:5270",
+				"SERVICE_AUTH_CLIENT_ID": "order-service",
+				"SERVICE_AUTH_CLIENT_SECRET": "ord-s3cr3t-k3y-f0r-m2m-auth-2024",
+				"CUSTOMER_BASE_URL": "http://localhost:5265",
+				"CATALOG_BASE_URL": "http://localhost:5267",
+				"REDIS_HOST": "localhost",
+				"REDIS_PORT": "6379"
+			},
+			"dotnetRunArguments": "--urls http://localhost:5271",
+			"workingDirectory": "."
+		},
+		"https": {
+			"commandName": "Project",
+			"dotnetRunMessages": true,
+			"launchBrowser": false,
+			"applicationUrl": "https://localhost:7271;http://localhost:5271",
+			"environmentVariables": {
+				"ASPNETCORE_ENVIRONMENT": "Development",
+				"SEPIDAR_PROVIDER": "DB",
+				"IDENTITY_BASE_URL": "http://87.107.8.155:5270",
+				"SERVICE_AUTH_CLIENT_ID": "order-service",
+				"SERVICE_AUTH_CLIENT_SECRET": "ord-s3cr3t-k3y-f0r-m2m-auth-2024",
+				"CUSTOMER_BASE_URL": "http://localhost:5265",
+				"CATALOG_BASE_URL": "http://localhost:5267",
+				"REDIS_HOST": "localhost",
+				"REDIS_PORT": "6379"
+			}
+		}
+	}
+}

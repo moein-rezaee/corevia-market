@@ -1,0 +1,55 @@
+﻿include:
+  # Infrastructure
+  - ../corevia-legacy/prod/postgres/docker-compose.yml
+  - ../corevia-legacy/prod/sqlserver/docker-compose.yml
+  # - ../corevia-legacy/prod/redis/docker-compose.yml
+  - ../corevia-legacy/prod/rabbitmq/docker-compose.yml
+
+  - ../corevia-legacy/prod/minio/docker-compose.yml
+  # - ./corevia-legacy/prod/portainer/docker-compose.yml
+  # - ../corevia-legacy/prod/nexus/docker-compose.yml
+  # - ../corevia-legacy/prod/pgadmin/docker-compose.yml
+  # - ../corevia-legacy/prod/nginx/docker-compose.yaml
+
+  # Microservices
+  - path: ./IdentityService/docker-compose.yml
+    env_file: ./IdentityService/IdentityService.Api/.env
+#   - path: ./OTPService/docker-compose.yml
+#     env_file: ./OTPService/OTPService.Api/.env
+#   - path: ./NotificationService/docker-compose.yml
+#     env_file: ./NotificationService/NotificationService.Api/.env
+  
+  - path: ./CustomerService/docker-compose.yml
+    env_file: ./CustomerService/CustomerService.Api/.env
+  - path: ./CatalogService/docker-compose.yml
+    env_file: ./CatalogService/CatalogService.Api/.env
+  # - path: ./BasketService/docker-compose.yml
+    # env_file: ./BasketService/BasketService.Api/.env
+  - path: ./OrderService/docker-compose.yml
+    env_file: ./OrderService/OrderService.Api/.env
+#   - path: ./InvoiceService/docker-compose.yml
+#     env_file: ./InvoiceService/InvoiceService.Api/.env
+  - path: ./DidarSyncService/docker-compose.yml
+    env_file: ./DidarSyncService/DidarSyncService.Api/.env
+
+#   - path: ./PaymentService/docker-compose.yml
+#     env_file: ./PaymentService/PaymentService.Api/.env
+  
+  - path: ./Gateway/docker-compose.yml
+    env_file: ./Gateway/Gateway.Api/.env
+  # - path: ./SepidarGateway/docker-compose.yml
+    # env_file: ./SepidarGateway/SepidarGateway.Api/.env
+
+  # - ../corevia-nikplus-ui/docker-compose.yml
+
+networks:
+  gateway:
+    external: true
+  services:
+    external: true
+  data:
+    external: true
+  messaging:
+    external: true
+  infra:
+    external: true

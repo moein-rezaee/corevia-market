@@ -1,0 +1,123 @@
+pattern: roadmap.create-or-update
+roadmap:
+  title: DotNetArch Adoption Roadmap
+  path: corevia-market/docs/roadmaps/services/dotnet-arch-adoption-roadmap.fa.md
+  owner: Product Engineering
+  status: Draft
+language:
+  primary: fa
+  bilingual_required: true
+intent:
+  purpose: Bring every Corevia .NET service under DotNetArch control one at a time while DotNetArch grows general, independent capabilities.
+  endpoint:
+    - All eleven services are under DotNetArch control with a complete checklist and a clean doctor report.
+    - Independence holds - deleting .net-arch breaks nothing and adoption changes no source file.
+    - Business logic is unchanged and DotNetArch holds nothing Corevia-private.
+  scope:
+    - DotNetArch foundations (command registry, plan/apply, .net-arch, profiles, adopt/fix, doctor docs and coverage validation).
+    - One adoption phase per service with an adjustable checklist.
+    - Final sweep, layout-move decision and close.
+  out_of_scope:
+    - Kit grouping.
+    - Deployment, CI, graphify and docs/swagger completion modules as tool features (future plans).
+    - Publish, deploy, Nexus or production mutation without a separate gate.
+links:
+  parent: corevia-market/docs/roadmaps/roadmap.fa.md
+  previous: corevia-market/docs/roadmaps/services/market-decomposition-master-roadmap.fa.md
+  depends_on:
+    - corevia-standards/README.fa.md
+    - corevia-kit/README.fa.md
+  updates:
+    - DotNetArch
+    - all eleven .NET service repositories
+sections:
+  pattern_detection_gate: true
+  phases:
+    - name: Foundations (Cycle Zero)
+      tasks:
+        - Record DEC-N001..N010 and add the command registry, plan/apply, .net-arch folder, generic profile mechanism, adopt/fix and extended doctor to DotNetArch.
+      acceptance:
+        - Foundations are merged on the DotNetArch latest branch with passing tests and no Corevia-specific content.
+    - name: Adopt Catalog
+      tasks:
+        - Prepare, detect, adopt, fix, verify and report for Catalog using the current checklist, and feed tool gaps back into DotNetArch.
+      acceptance:
+        - Checklist A-F is complete for Catalog, doctor reports zero errors and the independence test passes.
+    - name: Adopt Gateway
+      tasks:
+        - Prepare, detect, adopt, fix, verify and report for Gateway using the current checklist, and feed tool gaps back into DotNetArch.
+      acceptance:
+        - Checklist A-F is complete for Gateway, doctor reports zero errors and the independence test passes.
+    - name: Adopt Payment
+      tasks:
+        - Prepare, detect, adopt, fix, verify and report for Payment using the current checklist, and feed tool gaps back into DotNetArch.
+      acceptance:
+        - Checklist A-F is complete for Payment, doctor reports zero errors and the independence test passes.
+    - name: Adopt SepidarGateway
+      tasks:
+        - Prepare, detect, adopt, fix, verify and report for SepidarGateway using the current checklist, and feed tool gaps back into DotNetArch.
+      acceptance:
+        - Checklist A-F is complete for SepidarGateway, doctor reports zero errors and the independence test passes.
+    - name: Adopt Identity
+      tasks:
+        - Prepare, detect, adopt, fix, verify and report for Identity using the current checklist, and feed tool gaps back into DotNetArch.
+      acceptance:
+        - Checklist A-F is complete for Identity, doctor reports zero errors and the independence test passes.
+    - name: Adopt Order
+      tasks:
+        - Prepare, detect, adopt, fix, verify and report for Order using the current checklist, and feed tool gaps back into DotNetArch.
+      acceptance:
+        - Checklist A-F is complete for Order, doctor reports zero errors and the independence test passes.
+    - name: Adopt Invoice
+      tasks:
+        - Prepare, detect, adopt, fix, verify and report for Invoice using the current checklist, and feed tool gaps back into DotNetArch.
+      acceptance:
+        - Checklist A-F is complete for Invoice, doctor reports zero errors and the independence test passes.
+    - name: Adopt Customer
+      tasks:
+        - Prepare, detect, adopt, fix, verify and report for Customer using the current checklist, and feed tool gaps back into DotNetArch.
+      acceptance:
+        - Checklist A-F is complete for Customer, doctor reports zero errors and the independence test passes.
+    - name: Adopt Basket
+      tasks:
+        - Prepare, detect, adopt, fix, verify and report for Basket using the current checklist, and feed tool gaps back into DotNetArch.
+      acceptance:
+        - Checklist A-F is complete for Basket, doctor reports zero errors and the independence test passes.
+    - name: Adopt Notification
+      tasks:
+        - Prepare, detect, adopt, fix, verify and report for Notification using the current checklist, and feed tool gaps back into DotNetArch.
+      acceptance:
+        - Checklist A-F is complete for Notification, doctor reports zero errors and the independence test passes.
+    - name: Adopt OTP
+      tasks:
+        - Prepare, detect, adopt, fix, verify and report for OTP using the current checklist, and feed tool gaps back into DotNetArch.
+      acceptance:
+        - Checklist A-F is complete for OTP, doctor reports zero errors and the independence test passes.
+    - name: Sweep, Layout Decision and Close
+      tasks:
+        - Re-run the checklist on all services, decide the optional layout move per service, and record the future-plan backlog.
+      acceptance:
+        - All service phases are Complete and a fresh doctor sweep shows zero errors.
+  definition_of_done:
+    - The roadmap has an explicit endpoint with observable completion conditions.
+    - Every executable phase has one outcome, bounded deliverables, acceptance, verification, and evidence.
+    - The roadmap language pair, links, changelog, and no-secret checks pass.
+  validation:
+    - Roadmap execution values produce a plan.
+    - Human roadmap files are bilingual.
+    - No raw secrets are present.
+  update_policy:
+    allowed:
+      - Add or remove checklist items and back-fill earlier services.
+      - Update status and evidence links.
+    requires_decision:
+      - Add anything Corevia-specific to DotNetArch.
+      - Let the tool change business code.
+      - Move the layout move to an earlier step.
+      - Publish a DotNetArch release.
+  changelog: true
+  metadata: true
+safety:
+  preserve_existing_history: true
+  no_delete_without_approval: true
+  no_raw_secrets: true

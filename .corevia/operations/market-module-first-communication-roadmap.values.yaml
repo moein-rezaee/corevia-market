@@ -1,0 +1,109 @@
+pattern: roadmap.create-or-update
+roadmap:
+  title: Market Module-First Communication Roadmap
+  path: corevia-market/docs/roadmaps/services/market-module-first-communication-roadmap.fa.md
+  owner: Product Engineering
+  status: Draft
+language:
+  primary: fa
+  bilingual_required: true
+intent:
+  purpose: Define the clean module-first communication, ApiExposer, provider, shared-to-kit, and split-repo roadmap for Market.
+  endpoint:
+    - Domain/application layers do not depend on another service HTTP API, URL, service discovery, or implementation.
+    - Distributed Market and ApiExposer use shared contracts with composition-selected adapters.
+    - Accounting/customer-data providers are swappable between SepidarRest and SepidarDB.
+    - shared/* dependencies are replaced with Corevia.Kit packages from Nexus platform.
+  scope:
+    - Dependency inventory and coupling map.
+    - Module-first architecture decisions.
+    - Contract package design.
+    - Distributed and in-process adapters.
+    - ApiExposer modular monolith provider model.
+    - Event/outbox standardization.
+    - Shared removal and split-repo readiness.
+  out_of_scope:
+    - Fast payment/profile business closure.
+    - Publish, deploy, external migration, or Nexus mutation without a separate gate.
+links:
+  parent: corevia-market/docs/roadmaps/roadmap.fa.md
+  previous: corevia-market/docs/roadmaps/market-payment-profile-roadmap.fa.md
+  depends_on:
+    - corevia-standards/README.fa.md
+    - corevia-market/docs/decisions/market-payment-profile-decision-log.fa.md
+    - corevia-kit/README.fa.md
+  updates:
+    - BasketService
+    - OrderService
+    - PaymentService
+    - InvoiceService
+    - CustomerService
+    - CatalogService
+    - IdentityService
+    - OTPService
+    - NotificationService
+    - ApiExposer
+sections:
+  pattern_detection_gate: true
+  phases:
+    - name: Dependency Inventory and Coupling Map
+      tasks:
+        - Extract service-to-service HTTP, event references, provider access, and shared dependencies.
+        - Classify each dependency by command, lookup, validation, notification, event, or provider access.
+      acceptance:
+        - Every dependency has owner, consumer, type, and migration risk.
+        - ApiExposer blockers are explicit.
+    - name: Architecture Decisions
+      tasks:
+        - Prepare and record module-first communication, adapter, event, provider, shared-to-kit, and orchestration decisions.
+      acceptance:
+        - No dependent implementation refactor starts before decisions are accepted.
+    - name: Contract Packages
+      tasks:
+        - Define contract package plan and stable DTO/port boundaries.
+      acceptance:
+        - Consumers can reference contract packages without implementation dependencies.
+    - name: Adapter Split
+      tasks:
+        - Define distributed HTTP/event adapters and in-process ApiExposer adapters.
+      acceptance:
+        - Composition chooses adapters instead of domain/application layers.
+    - name: ApiExposer Modular Monolith
+      tasks:
+        - Define ApiExposer module composition and provider selection for SepidarRest/SepidarDB.
+      acceptance:
+        - ApiExposer can be designed for REST and DB providers without application logic changes.
+    - name: Event and Outbox Standardization
+      tasks:
+        - Separate event contracts and define distributed outbox plus in-process dispatcher policies.
+      acceptance:
+        - User-facing command flow is not replaced with event-only flow.
+    - name: Shared Removal and Kit Migration
+      tasks:
+        - Map shared packages to Corevia.Kit packages and Nexus platform source.
+      acceptance:
+        - Services can build without monorepo shared dependencies.
+    - name: Split-Repo Readiness
+      tasks:
+        - Define independent build, metadata, contract release, compatibility, and deprecation policies.
+      acceptance:
+        - Repository split can be planned without breaking composition.
+  validation:
+    - Roadmap execution values produce a plan.
+    - Human roadmap files are bilingual.
+    - No raw secrets are present.
+  update_policy:
+    allowed:
+      - Add a phase after a decision is accepted.
+      - Update status and evidence links.
+    requires_decision:
+      - Add a dedicated orchestration service.
+      - Replace command flow with event-only flow.
+      - Bypass contracts or ports.
+      - Change ApiExposer default provider or package source.
+  changelog: true
+  metadata: true
+safety:
+  preserve_existing_history: true
+  no_delete_without_approval: true
+  no_raw_secrets: true

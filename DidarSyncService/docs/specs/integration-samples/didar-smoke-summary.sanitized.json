@@ -1,0 +1,56 @@
+{
+  "generatedAtUtc": "2026-05-30T19:21:40.457Z",
+  "baseUrl": "https://app.didar.me/",
+  "options": {
+    "productSearchEndpoint": "api/product/search",
+    "productSaveEndpoint": "api/product/save",
+    "productCategoriesEndpoint": "api/product/categories",
+    "dealSearchEndpoint": "api/deal/search",
+    "dealGetEndpoint": "api/deal/get/{id}",
+    "searchFromField": "From",
+    "searchLimitField": "Limit",
+    "searchCriteriaField": "Criteria",
+    "limit": 2,
+    "enableWriteSmoke": true
+  },
+  "results": [
+    {
+      "name": "product-search",
+      "required": true,
+      "success": true,
+      "statusCode": 200,
+      "reason": "OK",
+      "endpoint": "api/product/search"
+    },
+    {
+      "name": "deal-search",
+      "required": true,
+      "success": true,
+      "statusCode": 200,
+      "reason": "OK",
+      "endpoint": "api/deal/search"
+    },
+    {
+      "name": "product-categories",
+      "required": true,
+      "success": true,
+      "statusCode": 200,
+      "reason": "OK",
+      "endpoint": "api/product/categories"
+    },
+    {
+      "name": "product-save",
+      "required": true,
+      "success": true,
+      "statusCode": 200,
+      "reason": "OK",
+      "endpoint": "api/product/save"
+    },
+    {
+      "name": "deal-get",
+      "required": false,
+      "success": true,
+      "skipReason": "DIDAR_SMOKE_DEAL_ID was not set."
+    }
+  ]
+}

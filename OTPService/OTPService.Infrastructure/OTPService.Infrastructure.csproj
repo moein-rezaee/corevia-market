@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\OTPService.Domain\OTPService.Domain.csproj" />
+    <ProjectReference Include="..\..\shared\CacheService\CacheService.csproj" />
+    <ProjectReference Include="..\..\shared\ErrorHandling\ErrorHandling.csproj" />
+    <ProjectReference Include="..\..\shared\ServiceDiscoveryExtension\ServiceDiscoveryExtension.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" Version="9.0.0" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,119 @@
+pattern: roadmap.create-or-update
+roadmap:
+  title: Market Payment/Profile Delivery, MR, and Test Roadmap
+  path: corevia-market/docs/roadmaps/services/market-payment-profile-delivery-roadmap.fa.md
+  owner: Product Engineering
+  status: Active
+language:
+  primary: fa
+  bilingual_required: true
+intent:
+  purpose: Control backend and frontend payment/profile work through Nexus readiness, MR creation, review/fix, merge, test deploy, and end-to-end delivery.
+  endpoint:
+    - Backend and frontend MRs are created, reviewed, fixed, and merged with evidence.
+    - Nexus destinations for involved source/dependency/image flows are verified on server 87.107.8.155 before MR/deploy work proceeds.
+    - Backend and frontend payment/profile flows are deployed to test and smoke/e2e validated.
+    - Defect loops are tracked through final delivery.
+  scope:
+    - Nexus target verification for backend and frontend.
+    - Backend MR readiness and validation.
+    - Frontend MR readiness and validation.
+    - MR review, fix, and merge loop.
+    - Test deploy and end-to-end validation.
+  out_of_scope:
+    - New feature scope outside existing payment/profile contracts.
+    - Direct external mutation without separate approval.
+    - Module-first communication refactor.
+    - Production change without test evidence and approval.
+links:
+  parent: corevia-market/docs/roadmaps/roadmap.fa.md
+  previous: corevia-market/docs/roadmaps/market-payment-profile-roadmap.fa.md
+  depends_on:
+    - corevia-standards/README.fa.md
+    - corevia-market/docs/roadmaps/market-payment-profile-roadmap.fa.md
+    - corevia-nikplus-ui/docs/specs/checkout-flow/contracts.fa.md
+  updates:
+    - MR readiness
+    - backend validation
+    - frontend validation
+    - Nexus readiness
+    - test deploy
+    - delivery evidence
+sections:
+  pattern_detection_gate: true
+  phases:
+    - name: Nexus and Branch Readiness Gate
+      tasks:
+        - Record backend and frontend git status.
+        - Scan backend Nexus and registry references for 87.107.8.155.
+        - Scan frontend Nexus and registry references for 87.107.8.155.
+        - Determine frontend branch handling without losing local changes.
+        - Record validation matrix for later phases.
+      acceptance:
+        - No MR or deploy happens before Nexus target evidence is recorded.
+        - Frontend branch state is determined without losing local changes.
+        - Nexus drift has blocker status or remediation plan.
+    - name: Backend MR Readiness
+      tasks:
+        - Run targeted backend builds and tests or record skipped tests.
+        - Reconcile source with backend payment/profile contracts.
+        - Review runtime config and seed alignment.
+        - Record backend defects.
+        - Prepare backend MR after separate mutation approval.
+      acceptance:
+        - Backend MR is review-ready without known blockers.
+        - Tests and skipped tests have evidence.
+        - Backend diff has no raw secrets.
+    - name: Frontend MR Readiness
+      tasks:
+        - Scope frontend local and untracked changes.
+        - Run frontend build and targeted lint or record skipped checks.
+        - Reconcile UI routes/proxies with backend contracts.
+        - Record frontend defects.
+        - Prepare frontend MR after separate mutation approval.
+      acceptance:
+        - Frontend MR is review-ready without known blockers.
+        - No UI path changes person type.
+        - Dependency and build sources point to Nexus 87.107.8.155.
+    - name: MR Review Fix and Merge Loop
+      tasks:
+        - Triage and fix backend MR feedback.
+        - Triage and fix frontend MR feedback.
+        - Repeat affected validation after fixes.
+        - Obtain merge approvals.
+        - Merge only after separate approval.
+      acceptance:
+        - No blocker defect remains open.
+        - MRs have fresh validation after final fixes.
+    - name: Test Deploy and End-to-End Validation
+      tasks:
+        - Publish or verify backend and frontend artifacts on Nexus 87.107.8.155.
+        - Deploy backend and frontend to test.
+        - Run checkout payment e2e.
+        - Run wallet top-up e2e.
+        - Run OTP signup and profile edit e2e.
+        - Fix deploy/e2e defects until final pass.
+      acceptance:
+        - Payment/profile flows pass on test or accepted exceptions are recorded.
+        - Test deploy used Nexus destination 87.107.8.155.
+        - Final delivery is ready for stakeholder announcement.
+  validation:
+    - Roadmap create/update values pass.
+    - Roadmap phase plan produces the next open phase.
+    - Backend and frontend roadmap links exist.
+    - Nexus target is evidenced before MR or deploy.
+  update_policy:
+    allowed:
+      - Add defect loop or fix phase with evidence.
+      - Update MR links, phase status, and test reports.
+      - Record Nexus, CI, or deploy blockers without external mutation.
+    requires_decision:
+      - Git pull, branch creation when dirty, commit, push, MR mutation, or merge.
+      - Publish image or package, deploy, runtime config change, Consul, Vault, or Nexus mutation.
+      - Delete or revert existing changes.
+  changelog: true
+  metadata: true
+safety:
+  preserve_existing_history: true
+  no_delete_without_approval: true
+  no_raw_secrets: true

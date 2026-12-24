@@ -1,0 +1,58 @@
+services:
+  notificationservice:
+    image: ${REGISTRY:-nexus.getcorevia.ir:8083}/notification-service:${NOTIFICATION_APP_VERSION:-0.0.0}
+    container_name: notification-service
+    build:
+      context: ..
+      dockerfile: NotificationService/NotificationService.Api/Dockerfile
+      args:
+        DOCKER_REGISTRY: ${REGISTRY:-nexus.getcorevia.ir:8083}
+      secrets:
+        - nuget_config
+    ports:
+    - 5260:5260
+    env_file:
+    - ./NotificationService.Api/.env
+    environment:
+    - ASPNETCORE_URLS=http://+:5260
+    - ASPNETCORE_ENVIRONMENT=Production
+    - DOTNET_GCHeapHardLimitPercent=70
+    volumes:
+    - ./NotificationService.Api/appsettings.json:/app/appsettings.json:ro
+    - ./NotificationService.Api/.env:/app/.env:ro
+    - ./data:/data
+    networks:
+    - services
+    - messaging
+    stop_grace_period: 30s
+    healthcheck:
+      test:
+      - CMD
+      - curl
+      - -fsS
+      - http://localhost:5260/health
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    restart: always
+    logging:
+      driver: json-file
+      options:
+        max-size: 20m
+        max-file: '5'
+    deploy:
+      resources:
+        limits:
+          cpus: '0.40'
+          memory: 512M
+        reservations:
+          memory: 256M
+networks:
+  services:
+    external: true
+  messaging:
+    external: true
+secrets:
+  nuget_config:
+    environment: NUGET_CONFIG

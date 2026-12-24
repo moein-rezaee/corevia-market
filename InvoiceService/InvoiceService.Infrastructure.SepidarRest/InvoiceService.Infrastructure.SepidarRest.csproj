@@ -1,0 +1,29 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\InvoiceService.Domain\InvoiceService.Domain.csproj" />
+    <ProjectReference Include="..\InvoiceService.Application\InvoiceService.Application.csproj" />
+    <ProjectReference Include="..\..\shared\HttpClientRestExtension\HttpClientRestExtension.csproj" />
+    <ProjectReference Include="..\..\shared\ErrorHandling\ErrorHandling.csproj" />
+    <ProjectReference Include="..\..\shared\BusinessId\BusinessId.csproj" />
+    <ProjectReference Include="..\..\shared\ProviderPolicy\ProviderPolicy.csproj" />
+    <ProjectReference Include="..\..\shared\CacheService\CacheService.csproj" />
+    <ProjectReference Include="..\..\shared\DataSyncExtension\DataSyncExtension.csproj" />
+    <ProjectReference Include="..\..\shared\ServiceAuthExtension\ServiceAuthExtension.csproj" />
+    <ProjectReference Include="..\..\shared\ServiceDiscoveryExtension\ServiceDiscoveryExtension.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Http" Version="9.0.1" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="9.0.1" />
+    <PackageReference Include="Microsoft.Extensions.Options" Version="9.0.1" />
+    <PackageReference Include="System.Text.Json" Version="9.0.0" />
+  </ItemGroup>
+
+</Project>

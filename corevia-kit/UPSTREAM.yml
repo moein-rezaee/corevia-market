@@ -1,0 +1,5 @@
+repository: https://gitlab.getcorevia.ir/corevia/corevia-kit
+commit: 43bb6b13063d69efa1305a8d6250e64540dd07f0
+path: packages/DatabaseConnection
+purpose: IdentityService.Infrastructure.Database project reference until the NuGet package is published to Nexus
+refresh: Replace packages/DatabaseConnection from the selected upstream commit and keep this file synchronized.

@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);1591</NoWarn>
+    <Version>1.0.44</Version>
+    <Authors>Development Team</Authors>
+    <Description>Sepidar Gateway API</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="DotNetEnv" Version="3.1.1" />
+    <PackageReference Include="Ocelot" Version="23.3.5" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="9.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SepidarGateway.Application\SepidarGateway.Application.csproj" />
+    <ProjectReference Include="..\SepidarGateway.Domain\SepidarGateway.Domain.csproj" />
+    <ProjectReference Include="..\SepidarGateway.Infrastructure\SepidarGateway.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\shared\CacheService\CacheService.csproj" />
+    <ProjectReference Include="..\..\shared\Logging\Logging.csproj" />
+    <ProjectReference Include="..\..\shared\ErrorHandling\ErrorHandling.csproj" />
+    <ProjectReference Include="..\..\shared\Swagger\Swagger.csproj" />
+    <ProjectReference Include="..\..\shared\HttpClientRestExtension\HttpClientRestExtension.csproj" />
+    <ProjectReference Include="..\..\shared\SepidarExtension\SepidarExtension.csproj" />
+    <ProjectReference Include="..\..\shared\JwtSecurityExtension\JwtSecurityExtension.csproj" />
+    <ProjectReference Include="..\..\shared\ConfigCenterExtension\ConfigCenterExtension.csproj" />
+    <ProjectReference Include="..\..\shared\SecretStoreExtension\SecretStoreExtension.csproj" />
+    <ProjectReference Include="..\..\shared\ConfigLoaderExtension\ConfigLoaderExtension.csproj" />
+    <ProjectReference Include="..\..\shared\ServiceDiscoveryExtension\ServiceDiscoveryExtension.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="ocelot.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+</Project>

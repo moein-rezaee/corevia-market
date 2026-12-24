@@ -1,0 +1,53 @@
+services:
+  paymentservice:
+    # Per DEC-018: the source for this image now lives in corevia-payment.
+    # CI pulls corevia-payment's published ${IMAGE_REGISTRY}/payment:$VERSION and
+    # retags/pushes it here as payment-service:$VERSION so this compose file, the
+    # container name, and the health check below stay unchanged.
+    image: ${REGISTRY:-nexus.getcorevia.ir:8083}/payment-service:${PAYMENT_APP_VERSION:-0.0.0}
+    container_name: payment-service
+    env_file:
+    - ./PaymentService.Api/.env
+    environment:
+    - DOTNET_GCHeapHardLimitPercent=70
+    ports:
+    - 5273:5273
+    volumes:
+    - type: bind
+      source: ./PaymentService.Api/appsettings.json
+      target: /app/appsettings.json
+    - type: bind
+      source: ./PaymentService.Api/.env
+      target: /app/.env
+    networks:
+    - services
+    - data
+    stop_grace_period: 30s
+    healthcheck:
+      test:
+      - CMD
+      - curl
+      - -fsS
+      - http://localhost:5273/health
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    restart: always
+    logging:
+      driver: json-file
+      options:
+        max-size: 20m
+        max-file: '5'
+    deploy:
+      resources:
+        limits:
+          cpus: '0.70'
+          memory: 768M
+        reservations:
+          memory: 384M
+networks:
+  services:
+    external: true
+  data:
+    external: true

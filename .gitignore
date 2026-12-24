@@ -1,0 +1,97 @@
+# OS
+.DS_Store
+Thumbs.db
+
+# User-specific files
+*.rsuser
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# Build results
+[Bb]in/
+[Oo]bj/
+[Rr]elease*/
+[Dd]ebug*/
+[Aa]rtifacts/
+[Oo]ut/
+
+# IDEs and tooling
+.vs/
+.idea/
+.vscode/
+_ReSharper*/
+*.DotSettings.user
+.ionide/
+
+# Test results
+TestResults/
+TestResult*/
+*.trx
+*.coverage
+*.coveragexml
+
+# NuGet
+*.nupkg
+*.snupkg
+.nuget/packages/
+packages/
+!/corevia-kit/packages/
+!/corevia-kit/packages/DatabaseConnection/
+!/corevia-kit/packages/DatabaseConnection/**
+
+# Logs
+logs/
+*.log
+
+# Publish outputs
+publish/
+wwwroot/lib/
+
+# JavaScript assets (for SPA/frontends in solution)
+node_modules/
+dist/
+
+# Keep solution files tracked
+!*.sln
+
+bin
+bin/*
+obj
+obj/*
+docker-compose.debug.yml
+
+# Local docker data (not tracked)
+docker/
+
+# Infra data folders (bind-mounted volumes; keep untracked)
+../corevia-legacy/prod/postgres/data/
+../corevia-legacy/prod/redis/data/
+../corevia-legacy/prod/minio/data/
+../corevia-legacy/prod/pgadmin/data/
+../corevia-legacy/prod/nexus/data/
+../corevia-legacy/prod/portainer/data/
+
+web
+infrastructure
+GatewayAsDevice
+/corevia-legacy
+OTPService/data/redis/dump.rdb
+.aider*
+.npmrc
+.npmrc.*
+.config/
+.tmp/
+.claude/
+package-lock.json
+FETCH_HEAD
+# Local runtime configuration and credentials
+**/.env
+**/appsettings.json
+**/*.pem
+**/*.p12
+**/*.pfx
+**/*.key
+**/*.db
+**/*.sqlite*

@@ -1,0 +1,84 @@
+{
+  "Routes": [
+    {
+      "DownstreamPathTemplate": "/v1/api/Item/{everything}",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [{ "Host": "catalog-service", "Port": 5267 }],
+      "UpstreamPathTemplate": "/v1/api/Item/{everything}",
+      "UpstreamHttpMethod": ["GET"],
+      "SwaggerKey": "catalog"
+    },
+    {
+      "DownstreamPathTemplate": "/v1/api/Item/{everything}",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [{ "Host": "catalog-service", "Port": 5267 }],
+      "UpstreamPathTemplate": "/v1/api/Item/{everything}",
+      "UpstreamHttpMethod": ["POST", "PUT", "DELETE", "PATCH"],
+      "SwaggerKey": "catalog",
+      "AuthenticationOptions": {
+        "AuthenticationProviderKey": "Bearer",
+        "AllowedScopes": [ "catalog.write" ]
+      }
+    },
+    {
+      "DownstreamPathTemplate": "/v1/api/Product/{everything}",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [{ "Host": "catalog-service", "Port": 5267 }],
+      "UpstreamPathTemplate": "/v1/api/Product/{everything}",
+      "UpstreamHttpMethod": ["GET"],
+      "SwaggerKey": "catalog"
+    },
+    {
+      "DownstreamPathTemplate": "/v1/api/Price/{everything}",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [{ "Host": "catalog-service", "Port": 5267 }],
+      "UpstreamPathTemplate": "/v1/api/Price/{everything}",
+      "UpstreamHttpMethod": ["GET"],
+      "SwaggerKey": "catalog"
+    },
+    {
+      "DownstreamPathTemplate": "/v1/api/Price/{everything}",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [{ "Host": "catalog-service", "Port": 5267 }],
+      "UpstreamPathTemplate": "/v1/api/Price/{everything}",
+      "UpstreamHttpMethod": ["POST", "PUT", "DELETE", "PATCH"],
+      "SwaggerKey": "catalog",
+      "AuthenticationOptions": {
+        "AuthenticationProviderKey": "Bearer",
+        "AllowedScopes": [ "catalog.write" ]
+      }
+    },
+    {
+      "DownstreamPathTemplate": "/v1/api/Currency/{everything}",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [{ "Host": "catalog-service", "Port": 5267 }],
+      "UpstreamPathTemplate": "/v1/api/Currency/{everything}",
+      "UpstreamHttpMethod": ["GET"],
+      "SwaggerKey": "catalog"
+    },
+    {
+      "DownstreamPathTemplate": "/v1/api/Unit/{everything}",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [{ "Host": "catalog-service", "Port": 5267 }],
+      "UpstreamPathTemplate": "/v1/api/Unit/{everything}",
+      "UpstreamHttpMethod": ["GET"],
+      "SwaggerKey": "catalog"
+    },
+    {
+      "DownstreamPathTemplate": "/v1/api/SaleType/{everything}",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [{ "Host": "catalog-service", "Port": 5267 }],
+      "UpstreamPathTemplate": "/v1/api/SaleType/{everything}",
+      "UpstreamHttpMethod": ["GET"],
+      "SwaggerKey": "catalog"
+    },
+    {
+      "DownstreamPathTemplate": "/v1/api/Stock/{everything}",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [{ "Host": "catalog-service", "Port": 5267 }],
+      "UpstreamPathTemplate": "/v1/api/Stock/{everything}",
+      "UpstreamHttpMethod": ["GET"],
+      "SwaggerKey": "catalog"
+    }
+  ]
+}

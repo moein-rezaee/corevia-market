@@ -1,0 +1,99 @@
+pattern: roadmap.create-or-update
+roadmap:
+  title: Nikplus/Sepidar Integration Incident Roadmap
+  path: corevia-market/docs/roadmaps/services/nikplus-sepidar-integration-incident-roadmap.fa.md
+  owner: Product Engineering
+  status: Active
+language:
+  primary: fa
+  bilingual_required: true
+intent:
+  purpose: Root-cause and resolve the Nikplus product-fetch failure and the CatalogService/InvoiceService crash loop on srv-nikplus-155.
+  endpoint:
+    - Nikplus products, prices, and invoices load without error and without service crash loops.
+    - Provider selection and per-service configuration resolve exclusively from Consul/Vault, with no hardcoded provider default left in source.
+    - SepidarGateway self-heals an invalid session without manual intervention.
+    - No fix is applied manually/via SSH on production; every fix ships through code + build + deploy.
+  scope:
+    - Root-cause diagnosis of the product-fetch error and crash loop on srv-nikplus-155.
+    - Fix hardcoded provider selection so it is config-driven (Consul/Vault).
+    - Gate CDC/Change-Tracking behind the SepidarDB provider only.
+    - Add Sepidar session self-healing (retry-on-401).
+    - Build and deploy the fixed CatalogService and InvoiceService.
+  out_of_scope:
+    - Automatic Sepidar device re-registration without a new registration code.
+    - The full module-first communication refactor.
+    - Full Consul service-catalog registration for every service (tracked as a lower-priority phase here, not out of this roadmap's scope entirely).
+links:
+  parent: corevia-market/docs/roadmaps/roadmap.fa.md
+  previous: corevia-market/docs/roadmaps/services/market-module-first-communication-roadmap.fa.md
+  depends_on:
+    - corevia-standards/README.fa.md
+    - corevia-market/docs/roadmaps/services/market-module-first-communication-roadmap.fa.md
+  updates:
+    - CatalogService
+    - InvoiceService
+    - SepidarGateway
+sections:
+  pattern_detection_gate: true
+  phases:
+    - name: Incident Diagnosis
+      tasks:
+        - Inspect container logs and restart counts on srv-nikplus-155.
+        - Trace the crash-loop and 401 root causes in source code.
+      acceptance:
+        - Every finding references an actual file:line or a real log, not a guess.
+    - name: Provider-Driven CDC Gating
+      tasks:
+        - Move AddCatalogCDC inside the useDbProvider branch in CatalogService.
+        - Re-audit InvoiceService for any remaining CDC reference.
+      acceptance:
+        - With provider=SepidarRest, no SQL Server connection attempt appears in CatalogService logs.
+    - name: Config/Provider Source-of-Truth Hardening
+      tasks:
+        - Audit every Market service for hardcoded provider defaults.
+        - Verify the Consul/Vault config merge actually overrides local env/appsettings.
+      acceptance:
+        - A missing provider value in Consul fails the service closed with an explicit error.
+    - name: Sepidar Session Self-Healing
+      tasks:
+        - Detect 401 responses from downstream Sepidar and trigger automatic re-login.
+        - Prevent infinite retry loops with backoff/max attempts.
+      acceptance:
+        - An expired session recovers automatically within minutes.
+    - name: Manual Device Re-Registration
+      tasks:
+        - Obtain a new Sepidar device registration code from the user.
+        - Call the device register endpoint and confirm login success.
+      acceptance:
+        - Sepidar API calls stop returning 401 after registration.
+    - name: Build and Deploy CatalogService/InvoiceService
+      tasks:
+        - Build and push fixed images to Nexus.
+        - Deploy to srv-nikplus-155 and confirm RestartCount stops climbing.
+      acceptance:
+        - RestartCount for both services stays flat after deploy.
+    - name: Consul Service Catalog Completeness
+      tasks:
+        - Register missing services in Consul with health checks.
+        - Resolve the Sepidar service discovery lookup from Consul instead of a hardcoded fallback.
+      acceptance:
+        - consul catalog services shows every active service.
+  validation:
+    - Roadmap execution values produce a plan.
+    - Human roadmap files are bilingual.
+    - No raw secrets are present.
+  update_policy:
+    allowed:
+      - Update phase status and add evidence after progress.
+      - Add a phase if a new decision is required.
+    requires_decision:
+      - Delete Done/Blocked phase history.
+      - Reorder manual device re-registration into an automatic path without a valid device code.
+      - Change the production default provider without a separate decision.
+  changelog: true
+  metadata: true
+safety:
+  preserve_existing_history: true
+  no_delete_without_approval: true
+  no_raw_secrets: true

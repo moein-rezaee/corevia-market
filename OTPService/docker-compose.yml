@@ -1,0 +1,56 @@
+services:
+  otpservice:
+    image: ${REGISTRY:-nexus.getcorevia.ir:8083}/otp-service:${OTP_APP_VERSION:-0.0.0}
+    container_name: otp-service
+    build:
+      context: ..
+      dockerfile: OTPService/OTPService.Api/Dockerfile
+      args:
+        DOCKER_REGISTRY: ${REGISTRY:-nexus.getcorevia.ir:8083}
+      secrets:
+        - nuget_config
+    ports:
+    - 5254:5254
+    env_file:
+    - ./OTPService.Api/.env
+    environment:
+    - ASPNETCORE_URLS=http://+:5254
+    - DOTNET_GCHeapHardLimitPercent=70
+    volumes:
+    - ./OTPService.Api/appsettings.json:/app/appsettings.json:ro
+    - ./OTPService.Api/.env:/app/.env:ro
+    networks:
+    - services
+    - data
+    stop_grace_period: 30s
+    healthcheck:
+      test:
+      - CMD
+      - curl
+      - -fsS
+      - http://localhost:5254/health
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    restart: always
+    logging:
+      driver: json-file
+      options:
+        max-size: 20m
+        max-file: '5'
+    deploy:
+      resources:
+        limits:
+          cpus: '0.40'
+          memory: 512M
+        reservations:
+          memory: 256M
+networks:
+  services:
+    external: true
+  data:
+    external: true
+secrets:
+  nuget_config:
+    environment: NUGET_CONFIG

@@ -1,0 +1,40 @@
+# Phase C item 9 (removal from corevia-market) -- PREPARATION ONLY.
+#
+# This values file is authored now, as part of the Identity orchestrator run's
+# pre-flight values set, so the removal step is ready to review once steps 1-8
+# are independently verified. It is NOT safe to apply yet and MUST NOT be
+# approved until a human confirms, with real evidence (not assumption):
+#   - corevia-identity builds and its tests pass standalone;
+#   - corevia-identity's MCP boundary (mcp-contract.validate /
+#     mcp-permission-parity.validate) passes;
+#   - corevia-identity's service-discovery/health endpoint is reachable;
+#   - every step-1-through-8 values file in this orchestrator run reports a
+#     verified/applied status, not merely a plan.
+# `approval.confirmed: false` below is the enforced gate: this Pattern's own
+# README requires `approval.confirmed: true` plus the exact confirmation
+# phrase `approved-repository-cleanup` before `apply` removes anything, and
+# the orchestrator's own invariant additionally forbids running this step
+# before steps 1-8 report verified status for corevia-identity. Do not flip
+# `confirmed` to `true` as part of this authoring pass.
+pattern: repository.cleanup
+repo:
+  root: corevia-market
+scan:
+  generated_directories: true
+  empty_directories: true
+  exclude:
+    - .git
+    - .work
+candidates:
+  - path: IdentityService
+    reason: >-
+      IdentityService has been independently extracted to corevia-identity
+      (Phase C steps 1-8) and the monorepo copy is being kept frozen, not
+      deleted, until that extraction is verified end-to-end (build, tests,
+      MCP boundary, discovery/health), per the master roadmap's explicit
+      "delete only after... verified end-to-end" ordering. Do not remove this
+      path until that verification evidence exists and is recorded in the
+      status catalog.
+approval:
+  confirmed: false
+  confirmation: ""

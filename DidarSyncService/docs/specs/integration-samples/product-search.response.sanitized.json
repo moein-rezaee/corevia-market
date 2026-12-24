@@ -1,0 +1,35 @@
+{
+  "Response": [
+    {
+      "Id": "0ee6f5bb-ae83-4b5c-8cde-be58f817cc69",
+      "Title": "Corevia smoke product",
+      "Code": "COREVIA-SMOKE-20260530190400",
+      "Description": "Created by DidarSyncService sandbox smoke verification.",
+      "ProfitMargin": 0,
+      "TitleForInvoice": "Corevia smoke product",
+      "Unit": "عدد",
+      "UnitPrice": 1000,
+      "Fields": {},
+      "TitleSepidyar": "",
+      "ExistInSepidyar": false,
+      "itemStockSummary": [],
+      "IsActive": true,
+      "Category": {
+        "Id": "553597f3-7767-466b-bbb4-9d8d4d214a73",
+        "Title": "محصولات کفش چرم شو"
+      },
+      "ProductCategoryId": "553597f3-7767-466b-bbb4-9d8d4d214a73",
+      "SaleTypeId": "00000000-0000-0000-0000-000000000000",
+      "ProductPrices": [
+        {
+          "Id": 3814002,
+          "CurrencyId": 247817,
+          "Price": "1000",
+          "ProductId": "0ee6f5bb-ae83-4b5c-8cde-be58f817cc69",
+          "IsDeleted": false
+        }
+      ],
+      "Variants": []
+    }
+  ]
+}
